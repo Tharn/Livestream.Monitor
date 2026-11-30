@@ -128,15 +128,6 @@ namespace Livestream.Monitor.WPF.ViewModels
             }
         }
 
-        public bool CheckForNewVersions
-        {
-            get => settingsHandler?.Settings.CheckForNewVersions ?? true;
-            set
-            {
-                if (value != CheckForNewVersions) SavePreference(settings => settings.CheckForNewVersions = value);
-            }
-        }
-
         public bool DisableRefreshErrorDialogs
         {
             get => settingsHandler?.Settings.DisableRefreshErrorDialogs ?? false;
@@ -327,7 +318,6 @@ namespace Livestream.Monitor.WPF.ViewModels
                     break;
                 case nameof(Settings.DisableNotifications):
                 case nameof(Settings.EnableCategoryChangeNotifications):
-                case nameof(Settings.CheckForNewVersions):
                 case nameof(Settings.DisableRefreshErrorDialogs):
                 case nameof(Settings.DisableMinimizeToTrayNotification):
                     NotifyOfPropertyChange(e.PropertyName);
@@ -382,7 +372,7 @@ namespace Livestream.Monitor.WPF.ViewModels
 
         public virtual void CopyTo(ApiPlatformSettings settings)
         {
-            ArgumentNullException.ThrowIfNull(settings);
+            if (settings == null) throw new ArgumentNullException(nameof(settings));
 
             StreamCommand.CopyTo(settings.StreamCommand ??= new ExecCommand());
             VodCommand.CopyTo(settings.VodCommand ??= new ExecCommand());

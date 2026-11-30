@@ -1,5 +1,4 @@
 using System;
-using System.Diagnostics;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
@@ -7,7 +6,6 @@ using System.Windows.Input;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using Caliburn.Micro;
-using ExternalAPIs.GitHub;
 using Livestream.Monitor.Core;
 using Livestream.Monitor.Core.Settings;
 using Livestream.Monitor.Model;
@@ -188,7 +186,6 @@ namespace Livestream.Monitor.WPF.ViewModels
             if (Execute.InDesignMode) return;
 
             taskbarIcon = new TrayIconService(ShowWindow, () => TryCloseAsync(true));
-            if (!Debugger.IsAttached && settingsHandler.Settings.CheckForNewVersions) StartVersionCheck();
             await InitializeMonitorStreamsModel();
             popularLivestreamWatcher.StartWatching();
             base.OnViewLoaded(view);
@@ -290,60 +287,5 @@ namespace Livestream.Monitor.WPF.ViewModels
 
         private Task ShowInitializationError(Exception exception) =>
             this.ShowMessageAsync("Error", $"An error occurred initializing the app.{Environment.NewLine}{exception.ExtractErrorMessage()}");
-
-        private void StartVersionCheck()
-        {
-            Task.Run(async () =>
-            {
-                try
-                {
-                    var githubClient = new GitHubClient();
-                    var latestRelease = await githubClient.GetLatestRelease();
-
-                    if (latestRelease == null || !Uri.IsWellFormedUriString(latestRelease.HtmlUrl, UriKind.Absolute))
-                        throw new Exception($"Invalid HtmlUrl provided by GitHub API for latest release: {latestRelease?.HtmlUrl ?? "<null>"}");
-
-                    if (IsNewerVersion(latestRelease))
-                    {
-                        await Execute.OnUIThreadAsync(async () =>
-                        {
-                            var dialogResult = await this.ShowMessageAsync("New version available",
-                                "There is a newer version available. Go to download page?",
-                                MessageDialogStyle.AffirmativeAndNegative);
-
-                            if (dialogResult == MessageDialogResult.Affirmative)
-                            {
-                                Process.Start(new ProcessStartInfo(latestRelease.HtmlUrl) { UseShellExecute = true });
-                            }
-                        });
-                    }
-                }
-                catch (OperationCanceledException) { } // doesn't matter
-                catch (Exception ex)
-                {
-                    await Execute.OnUIThreadAsync(async () =>
-                    {
-                        await this.ShowMessageAsync("Error",
-                            $"An error occurred while checking for a newer version.{Environment.NewLine}{ex.ExtractErrorMessage()}");
-                    });
-                }
-            });
-        }
-
-        private bool IsNewerVersion(Release latestRelease)
-        {
-            if (string.IsNullOrWhiteSpace(latestRelease?.TagName)) return false;
-
-            try
-            {
-                var releaseVersion = new Version(latestRelease.TagName);
-                return releaseVersion > currentAppVersion;
-            }
-            catch
-            {
-                // failed to convert the tagname to a version for some reason
-                return false;
-            }
-        }
     }
 }
