@@ -12,26 +12,25 @@ You can install this on Win10/11 via cmd prompt or powershell `winget install St
 
 The UI layout was influenced by [Skadi](https://github.com/s1mpl3x/skadi) which is a Java GUI for livestreamer/streamlink.
 
+## .NET Framework 4.8 build
+This branch backports the app to .NET Framework 4.8. It is based on the last upstream commit with the WPF interface, plus later upstream fixes to the shared code. It does not include the Direct2D interface or the self-updater, and it does not check for new versions. The download links above lead to the upstream .NET 10 releases.
+
 ## Pre-requisites
-* Windows 10 or later and the .NET 10 runtime (see table below).
+* Windows 10 or later with .NET Framework 4.8 or later.
 * [streamlink](https://github.com/streamlink/streamlink) installed and configured
 
-## WPF and Direct2D versions
-Livestream Monitor comes in two versions that share the same features, settings and stream list when run from the same folder:
+## Building
+Install the .NET 10 SDK, which provides the C# 14 compiler, then run:
 
-| | Direct2D (`Livestream.Monitor.Direct2D.exe`) | WPF (`Livestream.Monitor.WPF.exe`) |
-| --- | --- | --- |
-| Interface | A lighter rewrite that draws its own interface | The original app |
-| File size | 1.2 MB | 5.2 MB |
-| Memory use | ~120 MB | ~290 MB |
-| CPU use | Lowest | ~5× Direct2D |
-| Requires | [.NET 10 Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) | [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) |
+```
+dotnet build Livestream.Monitor.slnx --configuration Release
+```
 
-Memory and CPU were measured with about 380 followed streams during a short session of browsing Top Streams and the stream list.
+The app is written to `Livestream.Monitor.WPF\bin\Release\net48`. Keep the DLL and config files beside the executable.
 
 ## Usage
-1. Download the latest release and extract anywhere you want.
-2. Run `Livestream.Monitor.Direct2D.exe` or `Livestream.Monitor.WPF.exe` (see [WPF and Direct2D versions](#wpf-and-direct2d-versions)).
+1. Copy the build output folder anywhere you want. Each successful run of the Build workflow also provides it as an artifact.
+2. Run `Livestream.Monitor.WPF.exe`.
 3. If you already follow channels on Twitch, use Import to import any channels you already follow. (*)
 4. Add other channels manually. (*)
 5. Double-click on live channels to open the stream

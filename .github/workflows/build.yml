@@ -1,0 +1,63 @@
+name: Build
+
+on:
+  push:
+    branches: [net48]
+  pull_request:
+    branches: [net48]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+
+      # The projects target .NET Framework 4.8. The .NET 10 SDK provides the C# 14 compiler.
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+
+      - name: Build
+        shell: pwsh
+        run: |
+          dotnet build Livestream.Monitor.slnx --configuration Release 2>&1 | Tee-Object -FilePath build.log
+          exit $LASTEXITCODE
+
+      - name: Test
+        shell: pwsh
+        run: |
+          dotnet test Livestream.Monitor.Tests --configuration Release --no-build -p:TestScope=All --blame-hang-timeout 2m 2>&1 | Tee-Object -FilePath test.log
+          exit $LASTEXITCODE
+
+      # The other ExternalAPIs tests call the live provider APIs and need tokens.
+      - name: Test JSON responses
+        shell: pwsh
+        run: |
+          dotnet test ExternalAPIs.Tests --configuration Release --no-build --filter FullyQualifiedName~JsonResponsesShould 2>&1 | Tee-Object -FilePath test-api.log
+          exit $LASTEXITCODE
+
+      # One annotation carries the failure lines, so they can be read without downloading the log.
+      - name: Summarise failures
+        if: failure()
+        shell: pwsh
+        run: |
+          $logs = Get-ChildItem build.log, test.log, test-api.log -ErrorAction Ignore
+          $lines = $logs | Select-String -Pattern ': error |\[FAIL\]|^\s+Failed |Error Message:|^\s+Assert\.|Exception' -Context 0, 2 |
+              ForEach-Object { @($_.Line) + $_.Context.PostContext } |
+              ForEach-Object { $_.Replace("$env:GITHUB_WORKSPACE\", '') -replace ' \[[^\]]+proj[^\]]*\]$', '' } |
+              Select-Object -Unique -First 150
+          if (!$lines) { $lines = $logs | Get-Content -Tail 60 }
+          $text = ($lines -join "`n").Replace('%', '%25').Replace("`r", '%0D').Replace("`n", '%0A')
+          Write-Host "::error title=Failure summary::$text"
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: Livestream.Monitor-net48
+          path: |
+            Livestream.Monitor.WPF/bin/Release/net48/
+            !**/*.pdb
+          if-no-files-found: error
