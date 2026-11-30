@@ -48,7 +48,8 @@ namespace Livestream.Monitor.Model.Monitoring
             {
                 try
                 {
-                    var livestreamFileText = await File.ReadAllTextAsync(FileName);
+                    using var reader = new StreamReader(FileName);
+                    var livestreamFileText = await reader.ReadToEndAsync();
                     // Treat an empty file, e.g. one left by an interrupted save, like a missing one: it has no channels.
                     if (string.IsNullOrWhiteSpace(livestreamFileText)) return new List<ChannelIdentifier>();
 

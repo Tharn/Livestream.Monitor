@@ -218,7 +218,7 @@ public class SettingsShould
     {
         await InTemporaryDirectory(async () =>
         {
-            await File.WriteAllTextAsync("livestreams.json", content);
+            File.WriteAllText("livestreams.json", content);
             var fileHandler = new MonitoredStreamsFileHandler(Substitute.For<IApiClientFactory>());
 
             Assert.Empty(await fileHandler.LoadFromDisk());
@@ -234,7 +234,7 @@ public class SettingsShould
     {
         await InTemporaryDirectory(async () =>
         {
-            await File.WriteAllTextAsync("livestreams.json", unreadable);
+            File.WriteAllText("livestreams.json", unreadable);
             var factory = Substitute.For<IApiClientFactory>();
             factory.GetByName(Arg.Any<string>()).Returns((IApiClient)null);
             var fileHandler = new MonitoredStreamsFileHandler(factory);
@@ -245,8 +245,8 @@ public class SettingsShould
             fileHandler.SaveToDisk([new ChannelIdentifier(provider, "7")]);
 
             var backup = Assert.Single(Directory.GetFiles(".", "livestreams.json_*.bak"));
-            Assert.Equal(unreadable, await File.ReadAllTextAsync(backup));
-            var saved = JsonSerializer.Deserialize<LivestreamFileData>(await File.ReadAllTextAsync("livestreams.json"), JsonDefaults.Options);
+            Assert.Equal(unreadable, File.ReadAllText(backup));
+            var saved = JsonSerializer.Deserialize<LivestreamFileData>(File.ReadAllText("livestreams.json"), JsonDefaults.Options);
             Assert.Equal("7", Assert.Single(saved.LivestreamFileEntries).ChannelId);
         });
     }
@@ -274,7 +274,7 @@ public class SettingsShould
 
             fileHandler.SaveToDisk([channel]);
 
-            using var saved = JsonDocument.Parse(await File.ReadAllTextAsync("livestreams.json"));
+            using var saved = JsonDocument.Parse(File.ReadAllText("livestreams.json"));
             var entry = saved.RootElement.GetProperty("LivestreamFileEntries")[0];
             Assert.Equal(shouldStore, entry.TryGetProperty("TwitchLogin", out var savedLogin));
             if (shouldStore) Assert.Equal(login, savedLogin.GetString());
@@ -286,7 +286,7 @@ public class SettingsShould
             loaded.DisplayName = login ?? displayName;
             fileHandler.SaveToDisk([loaded]);
 
-            Assert.DoesNotContain("\"TwitchLogin\"", await File.ReadAllTextAsync("livestreams.json"));
+            Assert.DoesNotContain("\"TwitchLogin\"", File.ReadAllText("livestreams.json"));
         });
     }
 
@@ -296,7 +296,7 @@ public class SettingsShould
         await InTemporaryDirectory(async () =>
         {
             const string Json = """{"FileVersion":2,"LivestreamFileEntries":[{"LivestreamId":"42","StreamProvider":"twitchtv","DisplayName":"Channel"}]}""";
-            await File.WriteAllTextAsync("livestreams.json", Json);
+            File.WriteAllText("livestreams.json", Json);
             var provider = Substitute.For<IApiClient>();
             var factory = Substitute.For<IApiClientFactory>();
             factory.GetByName("twitchtv").Returns(provider);
@@ -447,7 +447,7 @@ public class SettingsShould
         await InTemporaryDirectory(async () =>
         {
             const string Json = """{"FileVersion":2,"LivestreamFileEntries":[{"LivestreamId":"42","StreamProvider":"twitchtv"}]}""";
-            await File.WriteAllTextAsync("livestreams.json", Json);
+            File.WriteAllText("livestreams.json", Json);
             var fileHandler = new MonitoredStreamsFileHandler(Substitute.For<IApiClientFactory>());
 
             await using (new FileStream("livestreams.json", FileMode.Open, FileAccess.ReadWrite, FileShare.None))
@@ -458,7 +458,7 @@ public class SettingsShould
             fileHandler.SaveToDisk([new ChannelIdentifier(provider, "7")]);
 
             var backup = Assert.Single(Directory.GetFiles(".", "livestreams.json_*.bak"));
-            Assert.Equal(Json, await File.ReadAllTextAsync(backup));
+            Assert.Equal(Json, File.ReadAllText(backup));
         });
     }
 
@@ -469,14 +469,14 @@ public class SettingsShould
         {
             // The original format was a bare array; without Twitch entries its upgrade makes no Twitch request.
             const string Version0Json = "[]";
-            await File.WriteAllTextAsync("livestreams.json", Version0Json);
+            File.WriteAllText("livestreams.json", Version0Json);
             var fileHandler = new MonitoredStreamsFileHandler(Substitute.For<IApiClientFactory>());
 
             Assert.Empty(await fileHandler.LoadFromDisk());
 
             var backup = Assert.Single(Directory.GetFiles(".", "livestreams.json_*.bak"));
-            Assert.Equal(Version0Json, await File.ReadAllTextAsync(backup));
-            var saved = JsonSerializer.Deserialize<LivestreamFileData>(await File.ReadAllTextAsync("livestreams.json"), JsonDefaults.Options);
+            Assert.Equal(Version0Json, File.ReadAllText(backup));
+            var saved = JsonSerializer.Deserialize<LivestreamFileData>(File.ReadAllText("livestreams.json"), JsonDefaults.Options);
             Assert.Equal(LivestreamFileData.CurrentFileVersion, saved.FileVersion);
         });
     }

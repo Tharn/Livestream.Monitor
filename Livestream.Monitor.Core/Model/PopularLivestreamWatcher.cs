@@ -33,7 +33,7 @@ namespace Livestream.Monitor.Model
             Action<LivestreamModel> openStream,
             IApiClientFactory apiClientFactory)
         {
-            ArgumentNullException.ThrowIfNull(openStream);
+            if (openStream == null) throw new ArgumentNullException(nameof(openStream));
 
             this.settingsHandler = settingsHandler ?? throw new ArgumentNullException(nameof(settingsHandler));
             this.notificationHandler = notificationHandler ?? throw new ArgumentNullException(nameof(notificationHandler));

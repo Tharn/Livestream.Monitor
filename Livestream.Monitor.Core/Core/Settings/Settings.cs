@@ -125,7 +125,7 @@ namespace Livestream.Monitor.Core.Settings
             set => Set(ref field, value);
         }
 
-        /// <summary>Requests the long duration for Direct2D stream notification banners.</summary>
+        /// <summary>Requests the long duration for stream notification banners.</summary>
         public bool UseLongStreamNotificationBanners
         {
             get;

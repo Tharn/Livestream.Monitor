@@ -27,13 +27,8 @@ namespace ExternalAPIs
         /// <summary> Creates a request client sharing the application's connection pool. </summary>
         public static HttpClient CreateCompressionHttpClient()
         {
-            // Use HTTP/2 so parallel requests can share a connection.
-            return new HttpClient(SharedHandler, disposeHandler: false)
-            {
-                Timeout = QueryTimeout,
-                DefaultRequestVersion = HttpVersion.Version20,
-                DefaultVersionPolicy = HttpVersionPolicy.RequestVersionOrLower,
-            };
+            // .NET Framework's handler speaks HTTP/1.1, so parallel requests each use a pooled connection.
+            return new HttpClient(SharedHandler, disposeHandler: false) { Timeout = QueryTimeout };
         }
 
         /// <summary> Opens provider connections in the background to reduce the first query's connection delay. </summary>
@@ -48,10 +43,6 @@ namespace ExternalAPIs
                         // Use the API root to warm up the connection without making a data request.
                         using var httpClient = CreateCompressionHttpClient();
                         using var request = new HttpRequestMessage(HttpMethod.Head, origin);
-
-                        // SendAsync uses the message's HTTP version, not the client's default.
-                        request.Version = httpClient.DefaultRequestVersion;
-                        request.VersionPolicy = httpClient.DefaultVersionPolicy;
 
                         using var response = await httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead);
                     }
@@ -85,25 +76,36 @@ namespace ExternalAPIs
                 using var httpResponseMessage = await responseTask.ConfigureAwait(false);
                 await httpResponseMessage.EnsureSuccessStatusCodeAsync(deadline.Token).ConfigureAwait(false);
 
-                await using var body = await httpResponseMessage.Content.ReadAsStreamAsync(deadline.Token).ConfigureAwait(false);
+                // .NET Framework can ignore the token while a body read is pending. Disposing the response ends the read.
+                using var abort = deadline.Token.Register(httpResponseMessage.Dispose);
+                using var body = await httpResponseMessage.Content.ReadAsStreamAsync().ConfigureAwait(false);
                 return await JsonSerializer.DeserializeAsync<T>(body, JsonDefaults.Options, deadline.Token).ConfigureAwait(false);
             }
-            catch (OperationCanceledException e) when (!cancellationToken.IsCancellationRequested)
+            catch (Exception e) when (!cancellationToken.IsCancellationRequested &&
+                                      (e is OperationCanceledException || deadline.IsCancellationRequested && IsBodyReadFailure(e)))
             {
                 throw new TimeoutException("Timed out executing web request", e);
             }
-            catch (IOException e)
+            catch (Exception e) when (cancellationToken.IsCancellationRequested && IsBodyReadFailure(e))
+            {
+                throw new OperationCanceledException("The web request was cancelled.", e, cancellationToken);
+            }
+            catch (Exception e) when (e is IOException or WebException)
             {
                 // A connection lost while the body is read fails the stream read; callers handle it as a failed request.
                 throw new HttpRequestException(e.Message, e);
             }
         }
 
+        // The exceptions a body read raises when its connection is lost or its response is disposed.
+        private static bool IsBodyReadFailure(Exception e) => e is IOException or WebException or ObjectDisposedException;
+
         private static async Task EnsureSuccessStatusCodeAsync(this HttpResponseMessage response, CancellationToken cancellationToken)
         {
             if (response.IsSuccessStatusCode) return;
 
-            var content = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+            cancellationToken.ThrowIfCancellationRequested();
+            var content = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
 
             response.Content?.Dispose();
 

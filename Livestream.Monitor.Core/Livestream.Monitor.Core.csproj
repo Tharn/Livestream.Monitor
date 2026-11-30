@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net10.0-windows</TargetFramework>
+    <TargetFramework>net48</TargetFramework>
     <!-- Folders mirror the existing Livestream.Monitor.Core.* and Livestream.Monitor.Model.* namespaces. -->
     <RootNamespace>Livestream.Monitor</RootNamespace>
     <ImplicitUsings>disable</ImplicitUsings>
@@ -8,6 +8,9 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\ExternalAPIs\ExternalAPIs.csproj" />
+    <Reference Include="System.Net.Http" />
+    <PackageReference Include="Microsoft.Bcl.HashCode" Version="6.0.0" />
+    <PackageReference Include="Microsoft.Bcl.TimeProvider" Version="10.0.0" />
   </ItemGroup>
   <ItemGroup>
     <!-- Read through EmbeddedImages by these logical names. The language mapping is part of the generated atlas index. -->

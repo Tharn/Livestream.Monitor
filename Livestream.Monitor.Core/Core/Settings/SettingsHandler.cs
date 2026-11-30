@@ -14,7 +14,7 @@ namespace Livestream.Monitor.Core.Settings
     {
         public const string SettingsFileName = "settings.json";
 
-        private readonly Lock saveGate = new();
+        private readonly object saveGate = new();
         private bool settingsLoaded;
         private Settings settings;
 

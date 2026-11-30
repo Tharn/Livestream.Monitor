@@ -36,7 +36,7 @@ namespace Livestream.Monitor.Core
         private const int MaxEntries = 100_000;
 
         // Serialize background updates so one provider doesn't overwrite another's cache changes.
-        private readonly Lock updateLock = new();
+        private readonly object updateLock = new();
         private Cache cache;
 
         public Cache Cache
@@ -49,7 +49,7 @@ namespace Livestream.Monitor.Core
 
         public void Update(Func<Cache, Cache> update)
         {
-            ArgumentNullException.ThrowIfNull(update);
+            if (update == null) throw new ArgumentNullException(nameof(update));
 
             lock (updateLock)
             {

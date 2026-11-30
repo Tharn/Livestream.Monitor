@@ -64,7 +64,7 @@ namespace Livestream.Monitor.Model.ApiClients
 
             // Channels converted from old files have no handle.
             var channel = livestreamModel.ChannelIdentifier;
-            var channelPath = channel.DisplayName?.StartsWith('@') == true ? channel.DisplayName : $"channel/{channel.ChannelId}";
+            var channelPath = channel.DisplayName?.StartsWith("@", StringComparison.Ordinal) == true ? channel.DisplayName : $"channel/{channel.ChannelId}";
             var streamUrl = livestreamModel.Live
                 ? $"{BaseUrl}watch?v={livestreamModel.Id}"
                 : $"{BaseUrl}{channelPath}";

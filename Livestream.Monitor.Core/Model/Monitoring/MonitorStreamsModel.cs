@@ -137,7 +137,7 @@ namespace Livestream.Monitor.Model.Monitoring
             get
             {
                 // The queries are safe to read only after initialChannels completes.
-                if (initialChannels is not { IsCompletedSuccessfully: true } || Initialised) return false;
+                if (initialChannels?.Status != TaskStatus.RanToCompletion || Initialised) return false;
 
                 var channels = initialChannels.Result;
                 return apiClientFactory.GetAll().All(apiClient => initialQueries.TryGetValue(apiClient, out var query)
@@ -372,11 +372,13 @@ namespace Livestream.Monitor.Model.Monitoring
                 using var timeout = new CancellationTokenSource(Constants.HalfRefreshPollingTime);
                 var cancellationToken = timeout.Token;
                 var followedAtRecheck = channelIdentifiers.ToDictionary(channel => channel);
-                var queries = prefetchedProviders.Select(provider => QueryProvider(provider, cancellationToken));
+                var queries = prefetchedProviders.Select(provider => QueryProvider(provider, cancellationToken)).ToList();
 
-                // ReSharper disable once UseCancellationTokenForIAsyncEnumerable -- collect results from every query after the shared deadline
-                await foreach (var query in Task.WhenEach(queries))
+                // Collect results from every query, also after the shared deadline.
+                while (queries.Count != 0)
                 {
+                    var query = await Task.WhenAny(queries);
+                    queries.Remove(query);
                     var results = await query;
                     var currentResults = results.Where(result => IsStillFollowed(result.ChannelIdentifier, followedAtRecheck));
                     primaryResults.AddRange(ApplyResults(currentResults));
@@ -463,9 +465,12 @@ namespace Livestream.Monitor.Model.Monitoring
                 var livestreamQueryResults = new List<LivestreamQueryResult>();
 
                 // Apply results as each provider finishes so slow providers don't hold up the others.
-                // ReSharper disable once UseCancellationTokenForIAsyncEnumerable -- collect failure results after the query deadline
-                await foreach (var providerQuery in Task.WhenEach(providerQueries))
+                while (providerQueries.Count != 0)
+                {
+                    var providerQuery = await Task.WhenAny(providerQueries);
+                    providerQueries.Remove(providerQuery);
                     livestreamQueryResults.AddRange(ApplyResults(await providerQuery));
+                }
 
                 SaveChangedChannelDetails(savedDetails);
                 livestreamQueryResults.EnsureAllQuerySuccess(ignoredQueryFailures);

@@ -35,7 +35,7 @@ namespace ExternalAPIs.Youtube
 
         public async Task<List<Video>> GetLiveVideos(IReadOnlyCollection<string> videoIds, CancellationToken cancellationToken = default)
         {
-            ArgumentNullException.ThrowIfNull(videoIds);
+            if (videoIds == null) throw new ArgumentNullException(nameof(videoIds));
 
             // Request only the fields used to display livestreams.
             // https://developers.google.com/youtube/v3/getting-started#fields

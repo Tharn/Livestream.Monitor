@@ -23,9 +23,9 @@ public class StreamQualityDraftShould
         var settings = new Settings();
         foreach (var platform in new ApiPlatformSettings[] { settings.Twitch, settings.Kick, settings.YouTube })
         {
-            platform.StreamCommand.FilePath = Environment.ProcessPath;
-            platform.VodCommand.FilePath = Environment.ProcessPath;
-            platform.ChatCommand.FilePath = Environment.ProcessPath;
+            platform.StreamCommand.FilePath = System.Diagnostics.Process.GetCurrentProcess().MainModule.FileName;
+            platform.VodCommand.FilePath = System.Diagnostics.Process.GetCurrentProcess().MainModule.FileName;
+            platform.ChatCommand.FilePath = System.Diagnostics.Process.GetCurrentProcess().MainModule.FileName;
         }
 
         settings.YouTube.VodCommand.FilePath = MissingCommand;

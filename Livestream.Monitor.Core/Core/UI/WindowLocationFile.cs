@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -47,7 +48,9 @@ internal static class WindowLocationFile
             }
 
             // Allow concurrent readers while saving window placement.
-            File.Move(temporaryPath, path, overwrite: true);
+            const uint ReplaceExisting = 0x1;
+            if (!MoveFileEx(temporaryPath, path, ReplaceExisting))
+                throw new IOException($"Unable to replace {path}.", Marshal.GetHRForLastWin32Error());
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
@@ -63,4 +66,9 @@ internal static class WindowLocationFile
             }
         }
     }
+
+    // .NET Framework's File.Move cannot replace an existing file.
+    [DllImport("kernel32.dll", EntryPoint = "MoveFileExW", CharSet = CharSet.Unicode, ExactSpelling = true, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool MoveFileEx(string existingFileName, string newFileName, uint flags);
 }
