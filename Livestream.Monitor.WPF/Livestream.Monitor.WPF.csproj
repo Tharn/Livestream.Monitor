@@ -12,6 +12,8 @@
   <ItemGroup>
     <ProjectReference Include="..\Livestream.Monitor.Core\Livestream.Monitor.Core.csproj" />
     <Reference Include="System.Net.Http" />
+    <!-- Needed for the dynamic window settings. -->
+    <Reference Include="Microsoft.CSharp" />
     <PackageReference Include="Caliburn.Micro" Version="4.0.230" />
     <PackageReference Include="MahApps.Metro" Version="2.4.11" />
   </ItemGroup>
