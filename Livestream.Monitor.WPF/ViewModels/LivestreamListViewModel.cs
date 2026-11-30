@@ -35,6 +35,7 @@ namespace Livestream.Monitor.WPF.ViewModels
 
         private bool pendingViewRefresh;
         private bool firstRefreshBatched;
+        private bool reportingRefreshFailure;
         private int refreshErrorCount, refreshCount;
         private int suspendViewRefreshCount;
 
@@ -90,60 +91,72 @@ namespace Livestream.Monitor.WPF.ViewModels
         {
             refreshTimer.Stop();
             BeginViewRefreshBatch();
+            Exception failure = null;
             try
             {
                 await StreamsModel.RefreshLivestreams();
                 refreshErrorCount = 0;
-
-                // only reactive the timer if we're still on this screen
-                if (IsOnScreen) refreshTimer.Start();
-            }
-            catch (AggregateException aggregateException)
-            {
-                if (!IsOnScreen) return;
-                refreshErrorCount++;
-
-                // keep trying to refresh until we hit too many consecutive errors unless it's our first query
-                if (refreshCount == 0 || refreshErrorCount >= 3)
-                {
-                    if (!settingsHandler.Settings.DisableRefreshErrorDialogs)
-                    {
-                        foreach (var ex in aggregateException.InnerExceptions)
-                        {
-                            var messageDialogResult = await this.ShowMessageAsync(
-                                "Error refreshing livestreams", ex.ExtractErrorMessage(),
-                                MessageDialogStyle.AffirmativeAndNegative,
-                                new MetroDialogSettings()
-                                {
-                                    NegativeButtonText = "Ignore"
-                                });
-
-                            if (messageDialogResult == MessageDialogResult.Negative)
-                                StreamsModel.IgnoreQueryFailure(ex.ExtractErrorMessage());
-                        }
-                    }
-
-                    refreshTimer.Start();
-                }
-                else
-                {
-                    refreshTimer.Start();
-                }
+                refreshCount++;
             }
             catch (Exception ex)
             {
-                if (!IsOnScreen) return;
-                refreshErrorCount++;
-
-                await this.ShowMessageAsync("Error refreshing livestreams", ex.ExtractErrorMessage());
-                refreshTimer.Start();
+                failure = ex;
             }
             finally
             {
                 EndViewRefreshBatch();
             }
 
+            // only reactivate the timer if we're still on this screen
+            if (!IsOnScreen) return;
+
+            // Restart before reporting, so automatic refreshes continue while an error dialog waits for an answer.
+            refreshTimer.Start();
+            if (failure == null) return;
+
+            var isFirstRefresh = refreshCount == 0;
             refreshCount++;
+            refreshErrorCount++;
+
+            // Failures that arrive while one is being reported are not shown.
+            if (reportingRefreshFailure) return;
+
+            reportingRefreshFailure = true;
+            try
+            {
+                await ReportRefreshFailure(failure, isFirstRefresh);
+            }
+            finally
+            {
+                reportingRefreshFailure = false;
+            }
+        }
+
+        private async Task ReportRefreshFailure(Exception failure, bool isFirstRefresh)
+        {
+            if (failure is not AggregateException aggregateException)
+            {
+                await this.ShowMessageAsync("Error refreshing livestreams", failure.ExtractErrorMessage());
+                return;
+            }
+
+            // keep trying to refresh until we hit too many consecutive errors unless it's our first query
+            if (!isFirstRefresh && refreshErrorCount < 3) return;
+            if (settingsHandler.Settings.DisableRefreshErrorDialogs) return;
+
+            foreach (var ex in aggregateException.InnerExceptions)
+            {
+                var messageDialogResult = await this.ShowMessageAsync(
+                    "Error refreshing livestreams", ex.ExtractErrorMessage(),
+                    MessageDialogStyle.AffirmativeAndNegative,
+                    new MetroDialogSettings()
+                    {
+                        NegativeButtonText = "Ignore"
+                    });
+
+                if (messageDialogResult == MessageDialogResult.Negative)
+                    StreamsModel.IgnoreQueryFailure(ex.ExtractErrorMessage());
+            }
         }
 
         /// <summary>
