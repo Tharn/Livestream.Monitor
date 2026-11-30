@@ -35,7 +35,7 @@ public sealed class CacheHandlerShould : IDisposable
         Assert.Null(handler.Cache.KickAppAccessToken);
         Assert.Empty(handler.Cache.YouTubeLivestreamVideoIds);
 
-        handler.Update(cache => cache with { KickAppAccessToken = new KickAppAccessToken("token", DateTimeOffset.UnixEpoch) });
+        handler.Update(cache => cache with { KickAppAccessToken = new KickAppAccessToken("token", DateTimeOffset.FromUnixTimeSeconds(0)) });
 
         Assert.Equal("token", new CacheHandler(cachePath).Cache.KickAppAccessToken.Token);
     }

@@ -222,7 +222,7 @@ public class MonitorStreamsModelShould
         newCategoryResult.LivestreamModel.ThumbnailUrls = new ThumbnailUrls { Small = "https://example.com/thumbnail.jpg" };
         var defaultCategoryResult = CategoryResult(defaultChannel, NewCategory);
         var mutedCategoryResult = CategoryResult(muted, NewCategory);
-        completeQuery.SetResult([newCategoryResult, defaultCategoryResult, mutedCategoryResult, initialResults[^1]]);
+        completeQuery.SetResult([newCategoryResult, defaultCategoryResult, mutedCategoryResult, initialResults.Last()]);
         await refreshComplete.Task.WaitAsync(TimeSpan.FromSeconds(5));
 
         Assert.True(enabledStream.NotifyOnCategoryChange);

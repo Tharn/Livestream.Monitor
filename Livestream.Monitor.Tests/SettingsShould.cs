@@ -450,7 +450,7 @@ public class SettingsShould
             File.WriteAllText("livestreams.json", Json);
             var fileHandler = new MonitoredStreamsFileHandler(Substitute.For<IApiClientFactory>());
 
-            await using (new FileStream("livestreams.json", FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+            using (new FileStream("livestreams.json", FileMode.Open, FileAccess.ReadWrite, FileShare.None))
                 await Assert.ThrowsAsync<IOException>(fileHandler.LoadFromDisk);
 
             var provider = Substitute.For<IApiClient>();
