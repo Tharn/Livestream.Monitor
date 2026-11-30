@@ -74,10 +74,10 @@ namespace ExternalAPIs
                 var responseTask = httpClient.GetAsync(request, HttpCompletionOption.ResponseHeadersRead, deadline.Token);
 
                 using var httpResponseMessage = await responseTask.ConfigureAwait(false);
-                await httpResponseMessage.EnsureSuccessStatusCodeAsync(deadline.Token).ConfigureAwait(false);
-
                 // .NET Framework can ignore the token while a body read is pending. Disposing the response ends the read.
                 using var abort = deadline.Token.Register(httpResponseMessage.Dispose);
+                await httpResponseMessage.EnsureSuccessStatusCodeAsync(deadline.Token).ConfigureAwait(false);
+
                 using var body = await httpResponseMessage.Content.ReadAsStreamAsync().ConfigureAwait(false);
                 return await JsonSerializer.DeserializeAsync<T>(body, JsonDefaults.Options, deadline.Token).ConfigureAwait(false);
             }
@@ -98,7 +98,10 @@ namespace ExternalAPIs
         }
 
         // The exceptions a body read raises when its connection is lost or its response is disposed.
-        private static bool IsBodyReadFailure(Exception e) => e is IOException or WebException or ObjectDisposedException;
+        // Reading an error response's body as a string wraps those in a HttpRequestException.
+        private static bool IsBodyReadFailure(Exception e) =>
+            e is IOException or WebException or ObjectDisposedException ||
+            e is HttpRequestException && e is not HttpRequestWithStatusException;
 
         private static async Task EnsureSuccessStatusCodeAsync(this HttpResponseMessage response, CancellationToken cancellationToken)
         {
@@ -106,6 +109,8 @@ namespace ExternalAPIs
 
             cancellationToken.ThrowIfCancellationRequested();
             var content = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+            // A read ended by the deadline can return part of the body.
+            cancellationToken.ThrowIfCancellationRequested();
 
             response.Content?.Dispose();
 

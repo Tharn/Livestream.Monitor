@@ -34,11 +34,22 @@ jobs:
           exit $LASTEXITCODE
 
       # The other ExternalAPIs tests call the live provider APIs and need tokens.
-      - name: Test JSON responses
+      - name: Test response handling
         shell: pwsh
         run: |
-          dotnet test ExternalAPIs.Tests --configuration Release --no-build --filter FullyQualifiedName~JsonResponsesShould 2>&1 | Tee-Object -FilePath test-api.log
+          dotnet test ExternalAPIs.Tests --configuration Release --no-build --filter "FullyQualifiedName~JsonResponsesShould|FullyQualifiedName~InterruptedResponsesShould" 2>&1 | Tee-Object -FilePath test-api.log
           exit $LASTEXITCODE
+
+      - name: Smoke test
+        shell: powershell
+        run: .github/smoke-test.ps1 -BuildDirectory Livestream.Monitor.WPF/bin/Release/net48
+
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: smoke-test-screenshot
+          path: smoke-test.png
+          if-no-files-found: ignore
 
       # One annotation carries the failure lines, so they can be read without downloading the log.
       - name: Summarise failures
