@@ -207,7 +207,7 @@ public class StreamLauncherShould
 
     private sealed class SerialUiThreadPlatformProvider : DefaultPlatformProvider
     {
-        private readonly Lock uiThread = new();
+        private readonly object uiThread = new();
 
         public override void OnUIThread(System.Action action)
         {
