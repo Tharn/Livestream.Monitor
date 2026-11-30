@@ -1,6 +1,6 @@
 using System;
-using System.Buffers;
 using System.Collections.Generic;
+using System.IO;
 using System.Reflection;
 using System.Text.Encodings.Web;
 using System.Text.Json;
@@ -79,7 +79,7 @@ internal sealed class IgnoreNullPropertiesConverterFactory : JsonConverterFactor
             if (reader.TokenType != JsonTokenType.StartObject) throw new JsonException("Expected a JSON object.");
 
             using var document = JsonDocument.ParseValue(ref reader);
-            var buffer = new ArrayBufferWriter<byte>();
+            using var buffer = new MemoryStream();
             using (var writer = new Utf8JsonWriter(buffer))
             {
                 writer.WriteStartObject();
@@ -96,7 +96,8 @@ internal sealed class IgnoreNullPropertiesConverterFactory : JsonConverterFactor
                 writer.WriteEndObject();
             }
 
-            return JsonSerializer.Deserialize<T>(buffer.WrittenSpan, options);
+            var json = new ReadOnlySpan<byte>(buffer.GetBuffer(), 0, (int)buffer.Length);
+            return JsonSerializer.Deserialize<T>(json, options);
         }
 
         public override void Write(Utf8JsonWriter writer, T value, JsonSerializerOptions serializerOptions)
