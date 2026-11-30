@@ -20,6 +20,13 @@ namespace Livestream.Monitor.Model.Monitoring
         private bool backUpBeforeNextSave;
         private bool fileBackedUp;
 
+        // Closes the file before returning, because loading can go on to convert and save it.
+        private async Task<string> ReadFileText()
+        {
+            using var reader = new StreamReader(FileName);
+            return await reader.ReadToEndAsync();
+        }
+
         public void SaveToDisk(IEnumerable<ChannelIdentifier> livestreams)
         {
             if (livestreams == null) return;
@@ -48,8 +55,7 @@ namespace Livestream.Monitor.Model.Monitoring
             {
                 try
                 {
-                    using var reader = new StreamReader(FileName);
-                    var livestreamFileText = await reader.ReadToEndAsync();
+                    var livestreamFileText = await ReadFileText();
                     // Treat an empty file, e.g. one left by an interrupted save, like a missing one: it has no channels.
                     if (string.IsNullOrWhiteSpace(livestreamFileText)) return new List<ChannelIdentifier>();
 
