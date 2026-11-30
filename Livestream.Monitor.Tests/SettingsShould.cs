@@ -88,16 +88,16 @@ public class SettingsShould
             var json = $$"""{"SettingsVersion":{{Settings.CurrentSettingsVersion}}}""";
             File.WriteAllText(SettingsHandler.SettingsFileName, json);
             var settings = new SettingsHandler().Settings;
-            Assert.True(WindowLocationFile.TryLoad(out var initialLocation));
+            Assert.True(WindowLocationFile.TryLoad(WindowLocationFile.FileName, out var initialLocation));
             Assert.Null(initialLocation);
 
             settings.ShowOnlineOnly = true;
             var savedSettings = File.ReadAllText(SettingsHandler.SettingsFileName);
 
             var location = new WindowLocation(X: -1200, Y: 160);
-            WindowLocationFile.Save(location);
+            WindowLocationFile.Save(WindowLocationFile.FileName, location);
 
-            Assert.True(WindowLocationFile.TryLoad(out var restored));
+            Assert.True(WindowLocationFile.TryLoad(WindowLocationFile.FileName, out var restored));
             Assert.Equal(location, restored);
             Assert.Equal(savedSettings, File.ReadAllText(SettingsHandler.SettingsFileName));
         });
@@ -109,16 +109,33 @@ public class SettingsShould
         InTemporaryDirectory(() =>
         {
             var location = new WindowLocation(X: 120, Y: 160);
-            WindowLocationFile.Save(location);
+            WindowLocationFile.Save(WindowLocationFile.FileName, location);
 
             using (File.Open(WindowLocationFile.FileName, FileMode.Open, FileAccess.Read, FileShare.None))
             {
-                Assert.False(WindowLocationFile.TryLoad(out var unavailable));
+                Assert.False(WindowLocationFile.TryLoad(WindowLocationFile.FileName, out var unavailable));
                 Assert.Null(unavailable);
             }
 
-            Assert.True(WindowLocationFile.TryLoad(out var restored));
+            Assert.True(WindowLocationFile.TryLoad(WindowLocationFile.FileName, out var restored));
             Assert.Equal(location, restored);
+        });
+    }
+
+    [Fact]
+    public void MoveWindowLocationSavedByEarlierVersions()
+    {
+        InTemporaryDirectory(() =>
+        {
+            var path = Path.Combine("LocalData", WindowLocationFile.FileName);
+            var location = new WindowLocation(X: -1200, Y: 160);
+            WindowLocationFile.Save(WindowLocationFile.FileName, location);
+
+            LegacyDataFile.Move(WindowLocationFile.FileName, path);
+
+            Assert.False(File.Exists(WindowLocationFile.FileName));
+            Assert.True(WindowLocationFile.TryLoad(path, out var moved));
+            Assert.Equal(location, moved);
         });
     }
 

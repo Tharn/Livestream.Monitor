@@ -2,7 +2,9 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Threading;
+using Livestream.Monitor.Core;
 using Livestream.Monitor.Core.Settings;
+using Livestream.Monitor.Core.UI;
 using Livestream.Monitor.Core.Utility;
 using Livestream.Monitor.Model.ApiClients;
 using Livestream.Monitor.Model.Monitoring;
@@ -21,6 +23,12 @@ namespace Livestream.Monitor.WPF
         internal static MonitoredStreamsFileHandler FileHandler { get; private set; }
         internal static MonitorStreamsModel StreamsModel { get; private set; }
 
+        // Where machine-local state is kept: in local application data for the default profile, otherwise with the profile's other data.
+        private static string localDataDirectory = "";
+
+        internal static string WindowLocationPath => Path.Combine(localDataDirectory, WindowLocationFile.FileName);
+        private static string CachePath => Path.Combine(localDataDirectory, CacheHandler.CacheFileName);
+
         [STAThread]
         public static void Main(string[] args)
         {
@@ -28,13 +36,28 @@ namespace Livestream.Monitor.WPF
             // would otherwise create there.
             const string DataDirectoryOption = "--data-directory";
             var index = Array.IndexOf(args, DataDirectoryOption);
-            var dataDirectory = index >= 0 && index + 1 < args.Length ? args[index + 1] : AppContext.BaseDirectory;
+            var isDefaultProfile = index < 0 || index + 1 >= args.Length;
+            var dataDirectory = isDefaultProfile ? AppContext.BaseDirectory : args[index + 1];
             Directory.SetCurrentDirectory(dataDirectory);
+
+            if (isDefaultProfile)
+            {
+                var localData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+                localDataDirectory = Path.Combine(localData, "Livestream.Monitor");
+            }
 
             var dispatcher = Dispatcher.CurrentDispatcher;
 
             using var instance = SingleInstance.Claim(Unique, () => dispatcher.BeginInvoke(ShowWindows));
             if (instance == null) return;
+
+            // Only the launch that holds the instance moves the legacy files. A launch that hands off to a running older version
+            // leaves the files to that version.
+            if (localDataDirectory.Length > 0)
+            {
+                LegacyDataFile.Move(WindowLocationFile.FileName, WindowLocationPath);
+                LegacyDataFile.Move(CacheHandler.CacheFileName, CachePath);
+            }
 
             // Start querying channels while WPF loads resources and the first view.
             ExternalAPIs.HttpClientExtensions.PreconnectProviderApis();
@@ -49,7 +72,7 @@ namespace Livestream.Monitor.WPF
         internal static void CreateServices()
         {
             SettingsHandler = new SettingsHandler();
-            ApiClientFactory = new ApiClientFactory(SettingsHandler);
+            ApiClientFactory = new ApiClientFactory(SettingsHandler, CachePath);
             FileHandler = new MonitoredStreamsFileHandler(ApiClientFactory);
             StreamsModel = new MonitorStreamsModel(FileHandler, SettingsHandler, ApiClientFactory);
         }

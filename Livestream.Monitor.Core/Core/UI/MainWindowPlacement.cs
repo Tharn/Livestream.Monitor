@@ -15,19 +15,22 @@ internal sealed class MainWindowPlacement
     private const uint NoActivate = 0x0010;
 
     private readonly nint window;
+    private readonly string path;
     private readonly WindowLocation? savedLocation;
     private readonly bool usedFallback;
     private WindowLocation? location;
 
     public MainWindowPlacement(
         nint window,
+        string path,
         int titleHeight,
         int topTitleInset,
         int leftTitleInset,
         int rightTitleInset)
     {
         this.window = window;
-        usedFallback = !WindowLocationFile.TryLoad(out savedLocation);
+        this.path = path;
+        usedFallback = !WindowLocationFile.TryLoad(path, out savedLocation);
         if (!usedFallback && savedLocation is { } saved)
             usedFallback = !TryRestore(saved, titleHeight, topTitleInset, leftTitleInset, rightTitleInset);
 
@@ -41,7 +44,7 @@ internal sealed class MainWindowPlacement
 
     public void Save()
     {
-        if (!usedFallback && location is { } current && current != savedLocation) WindowLocationFile.Save(current);
+        if (!usedFallback && location is { } current && current != savedLocation) WindowLocationFile.Save(path, current);
     }
 
     private bool TryRestore(

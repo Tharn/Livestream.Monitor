@@ -89,6 +89,7 @@ namespace Livestream.Monitor.WPF.Core.UI
             var handle = new WindowInteropHelper(window).Handle;
             return new MainWindowPlacement(
                 window: handle,
+                path: App.WindowLocationPath,
                 titleHeight: window.TitleBarHeight,
                 topTitleInset: topInset,
                 leftTitleInset: leftInset,
