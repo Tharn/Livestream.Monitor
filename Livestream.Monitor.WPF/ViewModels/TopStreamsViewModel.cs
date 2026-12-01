@@ -187,8 +187,14 @@ namespace Livestream.Monitor.WPF.ViewModels
         {
             if (stream == null) return;
 
-            settingsHandler.Settings.ToggleNotify(stream.LivestreamModel);
+            var livestream = stream.LivestreamModel;
+            settingsHandler.Settings.ToggleNotify(livestream);
+
+            // The followed list has its own rows for the channel.
+            var followedRows = monitorStreamsModel.Livestreams.Where(x => Equals(x.ChannelIdentifier, livestream.ChannelIdentifier));
+            foreach (var row in followedRows.ToList()) row.DontNotify = livestream.DontNotify;
         }
+
         public async Task StreamClicked(TopStreamResult topStreamResult)
         {
             if (topStreamResult.IsBusy) return;

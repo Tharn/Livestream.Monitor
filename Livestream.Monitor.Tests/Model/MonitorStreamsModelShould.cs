@@ -491,6 +491,41 @@ public class MonitorStreamsModelShould
         fileHandler.DidNotReceive().SaveToDisk(Arg.Any<IEnumerable<ChannelIdentifier>>());
     }
 
+    [Fact]
+    public async Task KeepAChannelMutedAcrossNewStreamRows()
+    {
+        var provider = CreateProvider(YoutubeApiClient.API_NAME);
+        var channel = new ChannelIdentifier(provider, "channel");
+        List<LivestreamQueryResult> results =
+        [
+            new(channel) { LivestreamModel = new LivestreamModel("first video", channel) { DisplayName = "Name" } },
+            new(channel) { LivestreamModel = new LivestreamModel("second video", channel) { DisplayName = "Name" } },
+        ];
+        provider.QueryChannels(Arg.Any<CancellationToken>()).Returns(results);
+        var settings = new Settings();
+        var channelKey = new UniqueStreamKey(provider.ApiName, channel.ChannelId);
+        settings.ExcludeFromNotifying.Add(channelKey);
+        var sut = CreateModel([channel], Substitute.For<IMonitoredStreamsFileHandler>(), [provider], settings);
+        var refreshComplete = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        sut.LivestreamsRefreshComplete += (_, _) => refreshComplete.TrySetResult();
+
+        await sut.Initialize(Substitute.For<IUserDialogs>());
+        await refreshComplete.Task.WaitAsync(TimeSpan.FromSeconds(5));
+
+        Assert.Equal(2, sut.Livestreams.Count);
+        Assert.All(sut.Livestreams, row => Assert.True(row.DontNotify));
+
+        sut.Livestreams[0].DontNotify = false;
+
+        Assert.All(sut.Livestreams, row => Assert.False(row.DontNotify));
+        Assert.Empty(settings.ExcludeFromNotifying);
+
+        sut.Livestreams[1].DontNotify = true;
+
+        Assert.All(sut.Livestreams, row => Assert.True(row.DontNotify));
+        Assert.Equal(channelKey, Assert.Single(settings.ExcludeFromNotifying));
+    }
+
     private static MonitorStreamsModel CreateModel(List<ChannelIdentifier> channels, params IApiClient[] providers) =>
         CreateModel(channels, Substitute.For<IMonitoredStreamsFileHandler>(), providers);
 

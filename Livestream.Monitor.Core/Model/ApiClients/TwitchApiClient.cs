@@ -304,7 +304,7 @@ namespace Livestream.Monitor.Model.ApiClients
 
                 var largeThumbnail = ResolveLargeThumbnailUrl(thumbnailTemplate);
                 // stupid fucking new duration format from twitch instead of just returning seconds or some other sensible value
-                var match = Regex.Match(video.Duration, @"((?<hours>\d+)?h)?((?<mins>\d+)?)m?(?<secs>\d+)s");
+                var match = Regex.Match(video.Duration, @"\A(?:(?<hours>\d+)h)?(?:(?<mins>\d+)m)?(?:(?<secs>\d+)s)?\z");
                 var hours = match.Groups["hours"].Value;
                 var mins = match.Groups["mins"].Value;
                 var secs = match.Groups["secs"].Value;

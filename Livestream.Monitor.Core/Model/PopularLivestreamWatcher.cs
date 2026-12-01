@@ -202,7 +202,7 @@ namespace Livestream.Monitor.Model
                         potentialStreams.Where(x =>
                             x.Viewers >= settingsHandler.Settings.MinimumEventViewers &&
                             !WasNotified(x.UniqueStreamKey) &&
-                            !settingsHandler.Settings.ExcludeFromNotifying.Contains(x.UniqueStreamKey)
+                            !settingsHandler.Settings.ExcludeFromNotifying.Contains(x.ToExcludeNotify())
                         ));
 
                     // we filtered out something but there are no more streams above the min threshold

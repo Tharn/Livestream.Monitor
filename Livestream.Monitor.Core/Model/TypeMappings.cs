@@ -54,9 +54,10 @@ namespace Livestream.Monitor.Model
             livestreamModel.Live = consume.Live;
         }
 
+        /// <summary> The key which excludes a channel from notifications. A YouTube stream's own id changes per broadcast. </summary>
         public static UniqueStreamKey ToExcludeNotify(this LivestreamModel livestreamModel)
         {
-            return new UniqueStreamKey(livestreamModel.ApiClient.ApiName, livestreamModel.Id);
+            return new UniqueStreamKey(livestreamModel.ApiClient.ApiName, livestreamModel.ChannelIdentifier.ChannelId);
         }
     }
 }

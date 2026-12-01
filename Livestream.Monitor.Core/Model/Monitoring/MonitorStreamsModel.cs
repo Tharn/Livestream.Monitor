@@ -409,7 +409,7 @@ namespace Livestream.Monitor.Model.Monitoring
             livestreamQueryResults.EnsureAllQuerySuccess();
             if (channelIdentifiers.Contains(channelIdentifier)) return;
 
-            Livestreams.AddRange(livestreamQueryResults.Select(x => x.LivestreamModel));
+            foreach (var result in livestreamQueryResults) AddRow(result.LivestreamModel);
             AddChannels(channelIdentifier);
             CanRefreshLivestreams = initialQueries.Count == 0 && Livestreams.Any();
         }
@@ -432,7 +432,7 @@ namespace Livestream.Monitor.Model.Monitoring
             foreach (var newChannel in newChannels)
             {
                 newChannel.ChannelIdentifier.ImportedBy = username;
-                Livestreams.Add(newChannel.LivestreamModel);
+                AddRow(newChannel.LivestreamModel);
                 newChannel.ChannelIdentifier.ApiClient.AddChannelWithoutQuerying(newChannel.ChannelIdentifier);
             }
 
@@ -571,7 +571,7 @@ namespace Livestream.Monitor.Model.Monitoring
                 var category = livestreamModel.ApplyUpdate(livestream);
                 if (category == null) continue;
                 if (!settings.EnableCategoryChangeNotifications && !livestreamModel.NotifyOnCategoryChange) continue;
-                if (settings.ExcludeFromNotifying.Contains(livestreamModel.UniqueStreamKey)) continue;
+                if (settings.ExcludeFromNotifying.Contains(livestreamModel.ToExcludeNotify())) continue;
 
                 CategoryChangeNotification?.Invoke(LivestreamNotification.CreateForFollowedStream(livestreamModel, category));
             }
@@ -583,12 +583,19 @@ namespace Livestream.Monitor.Model.Monitoring
             // Added before the old rows are removed: a new broadcast notifies only while its channel still has a row.
             foreach (var livestreamModel in newStreams)
             {
-                Livestreams.Add(livestreamModel);
+                AddRow(livestreamModel);
             }
             foreach (var livestreamModel in removedStreams)
             {
                 Livestreams.Remove(livestreamModel);
             }
+        }
+
+        private void AddRow(LivestreamModel livestream)
+        {
+            // Restore the saved choice first: adding a live row can raise a notification.
+            livestream.SetLivestreamNotifyState(settingsHandler.Settings);
+            Livestreams.Add(livestream);
         }
 
         private void AddChannels(params ChannelIdentifier[] newChannels)
@@ -651,11 +658,11 @@ namespace Livestream.Monitor.Model.Monitoring
             var livestream = (LivestreamModel)sender;
             if (e.PropertyName == nameof(LivestreamModel.DontNotify))
             {
-                var excludeNotify = livestream.ToExcludeNotify();
-                if (livestream.DontNotify)
-                    settingsHandler.Settings.ExcludeFromNotifying.Add(excludeNotify);
-                else
-                    settingsHandler.Settings.ExcludeFromNotifying.Remove(excludeNotify);
+                settingsHandler.Settings.SaveLivestreamNotifyState(livestream);
+
+                // A channel can have several rows, e.g. simultaneous YouTube broadcasts, which share this choice.
+                var channelRows = Livestreams.Where(x => Equals(x.ChannelIdentifier, livestream.ChannelIdentifier)).ToList();
+                foreach (var row in channelRows) row.DontNotify = livestream.DontNotify;
             }
             else if (e.PropertyName == nameof(LivestreamModel.NotifyOnCategoryChange))
             {

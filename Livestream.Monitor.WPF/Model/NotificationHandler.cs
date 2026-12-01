@@ -57,6 +57,12 @@ namespace Livestream.Monitor.WPF.Model
 
         public void AddNotification(LivestreamNotification livestreamNotification)
         {
+            // Popular stream alerts arrive from a background thread; the windows and queues belong to the UI thread.
+            Execute.OnUIThread(() => AddNotificationOnUIThread(livestreamNotification));
+        }
+
+        private void AddNotificationOnUIThread(LivestreamNotification livestreamNotification)
+        {
             if (settingsHandler.Settings.DisableNotifications) return;
             if (livestreamNotification.LivestreamModel.DontNotify) return;
             // don't notify for streams that are being watched right now

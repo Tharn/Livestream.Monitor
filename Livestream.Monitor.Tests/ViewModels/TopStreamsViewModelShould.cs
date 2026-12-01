@@ -258,6 +258,27 @@ public class TopStreamsViewModelShould
         navigation.Received(supportsVods ? 1 : 0).NavigateTo(Arg.Any<Action<VodListViewModel>>());
     }
 
+    [Fact]
+    public void ApplyANotificationChoiceToTheFollowedStream()
+    {
+        var provider = Substitute.For<IApiClient>();
+        provider.ApiName.Returns(TwitchApiClient.API_NAME);
+        var channel = new ChannelIdentifier(provider, "channel");
+        var followed = new LivestreamModel("channel", channel);
+        var streams = Substitute.For<IMonitorStreamsModel>();
+        streams.Livestreams.Returns(new ObservableList<LivestreamModel> { followed });
+        var viewModel = Create(provider, streams);
+        var topStream = new TopStreamResult(new LivestreamModel("channel", channel), channel);
+
+        viewModel.ToggleNotify(topStream);
+
+        Assert.True(followed.DontNotify);
+
+        viewModel.ToggleNotify(topStream);
+
+        Assert.False(followed.DontNotify);
+    }
+
     private static TopStreamsViewModel Create(IApiClient provider, IMonitorStreamsModel streams, INavigationService navigation = null)
     {
         provider.HasTopStreamsSupport.Returns(true);

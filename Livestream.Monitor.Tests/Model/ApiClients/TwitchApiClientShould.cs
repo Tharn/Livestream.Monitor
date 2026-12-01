@@ -186,6 +186,25 @@ public sealed class TwitchApiClientShould
             Arg.Any<CancellationToken>());
     }
 
+    [Theory]
+    [InlineData("8s", 0, 0, 8)]
+    [InlineData("45s", 0, 0, 45)]
+    [InlineData("3m5s", 0, 3, 5)]
+    [InlineData("1h2m3s", 1, 2, 3)]
+    [InlineData("1h0m45s", 1, 0, 45)]
+    public async Task ReadVodDurations(string duration, int hours, int minutes, int seconds)
+    {
+        const string Channel = "channel";
+        client.GetUserByUsername(Channel, Arg.Any<CancellationToken>()).Returns(new User { Id = ChannelId });
+        var video = new Video { Duration = duration, Title = "Title", Description = "" };
+        client.GetVideos(Arg.Any<GetVideosQuery>(), Arg.Any<CancellationToken>())
+            .Returns(new VideosRoot { Videos = [video], Pagination = new() });
+
+        var vods = await sut.GetVods(new VodQuery { StreamDisplayName = Channel, Take = 1 });
+
+        Assert.Equal(new TimeSpan(hours, minutes, seconds), Assert.Single(vods).Length);
+    }
+
     private static StreamsRoot CreateLiveResponse() => new()
     {
         Streams =

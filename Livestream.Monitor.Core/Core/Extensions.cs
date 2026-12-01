@@ -59,10 +59,23 @@ namespace Livestream.Monitor.Core
         public static void ToggleNotify(this Settings.Settings settings, LivestreamModel livestreamModel)
         {
             livestreamModel.DontNotify = !livestreamModel.DontNotify;
-            var key = livestreamModel.UniqueStreamKey;
+            settings.SaveLivestreamNotifyState(livestreamModel);
+        }
+
+        /// <summary> Adds or removes the notification exclusion to match <see cref="LivestreamModel.DontNotify"/> </summary>
+        public static void SaveLivestreamNotifyState(this Settings.Settings settings, LivestreamModel livestreamModel)
+        {
             var exclusions = settings.ExcludeFromNotifying;
-            if (livestreamModel.DontNotify && !exclusions.Contains(key)) exclusions.Add(key);
-            if (!livestreamModel.DontNotify) exclusions.Remove(key);
+            var channelKey = livestreamModel.ToExcludeNotify();
+            if (livestreamModel.DontNotify)
+            {
+                if (!exclusions.Contains(channelKey)) exclusions.Add(channelKey);
+                return;
+            }
+
+            // Earlier versions saved the stream's own id, which differs from the channel id for YouTube.
+            var savedKeys = exclusions.Where(x => Equals(x, channelKey) || Equals(x, livestreamModel.UniqueStreamKey)).ToList();
+            foreach (var key in savedKeys) exclusions.Remove(key);
         }
 
         public static void SetLivestreamNotifyState(this LivestreamModel livestreamModel, Settings.Settings settings)
@@ -71,7 +84,9 @@ namespace Livestream.Monitor.Core
             if (string.IsNullOrWhiteSpace(livestreamModel.Id)) throw new ArgumentNullException(nameof(LivestreamModel.Id));
             if (livestreamModel.ApiClient == null) throw new ArgumentNullException(nameof(LivestreamModel.ApiClient));
 
-            livestreamModel.DontNotify = settings.ExcludeFromNotifying.Any(x => Equals(x, livestreamModel.ToExcludeNotify()));
+            var channelKey = livestreamModel.ToExcludeNotify();
+            livestreamModel.DontNotify = settings.ExcludeFromNotifying.Any(
+                x => Equals(x, channelKey) || Equals(x, livestreamModel.UniqueStreamKey));
         }
 
         /// <summary> Rethrows any failed query exceptions or does nothing if no failed queries exist </summary>
