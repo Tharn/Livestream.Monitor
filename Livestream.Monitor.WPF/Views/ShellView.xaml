@@ -26,6 +26,7 @@
     <mah:MetroWindow.Flyouts>
         <mah:FlyoutsControl>
             <mah:Flyout Header="Settings" Position="Right" Width="300" IsOpen="{Binding IsSettingsOpen}" Theme="Adapt"
+                        BorderThickness="1,0,0,0" BorderBrush="{DynamicResource MahApps.Brushes.Gray8}"
                         CloseCommand="{Binding CloseSettings}">
                 <mah:Flyout.RenderTransform>
                     <TranslateTransform />

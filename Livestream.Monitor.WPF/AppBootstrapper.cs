@@ -108,6 +108,7 @@ namespace Livestream.Monitor.WPF
             };
 
             container.GetInstance<INotificationHandler>(); // make sure we initialize the notification handler at startup
+            BlackDarkTheme.Apply(); // before any window picks up its theme
             await DisplayRootViewForAsync<ShellViewModel>();
             settings.PropertyChanged += (_, args) =>
             {
