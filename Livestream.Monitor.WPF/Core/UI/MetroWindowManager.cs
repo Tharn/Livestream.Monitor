@@ -36,6 +36,7 @@ namespace Livestream.Monitor.WPF.Core.UI
 
             ConfigureWindow(window);
             window.SetValue(View.IsGeneratedProperty, true);
+            if (window is ShellView) HiddenWindowRestore.Attach(window);
             bool isOutputWindow = view is MessageBoxView;
             inferOwnerOf = isOutputWindow ? Application.Current.MainWindow : InferOwnerOf(window);
             if (inferOwnerOf != null)
