@@ -66,7 +66,8 @@ namespace Livestream.Monitor.WPF.ViewModels
             CloseSettings = new CloseSettingsCommand(this);
 
             currentAppVersion = GetType().Assembly.GetName().Version;
-            DisplayName = $"LIVESTREAM MONITOR V{currentAppVersion.Major}.{currentAppVersion.Minor}.{currentAppVersion.Build}";
+            // The patch number is shown only when there is one.
+            DisplayName = $"LIVESTREAM MONITOR V{currentAppVersion.ToString(currentAppVersion.Build > 0 ? 3 : 2)}";
 #if DEBUG
             // helps to know that we're running the debug rather than release version of the exe
             DisplayName += " (DEBUG)";

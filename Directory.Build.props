@@ -1,7 +1,7 @@
 <Project>
   <PropertyGroup>
     <!-- Version and product information for every assembly that generates its assembly attributes. -->
-    <Version>3.3.0</Version>
+    <Version>2.30</Version>
     <Product>Livestream.Monitor</Product>
     <!-- .NET Framework defaults to C# 7.3. The code needs C# 14, so build with the .NET 10 SDK (see global.json). -->
     <LangVersion>14.0</LangVersion>
