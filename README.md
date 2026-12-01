@@ -1,4 +1,4 @@
-# Livestream Monitor
+# Livestream Monitor .NET 4.8 Edition
 A Windows GUI to monitor livestreams from multiple platforms written in .NET.\
 Supports **Twitch**, **YouTube** and **Kick**.
 
