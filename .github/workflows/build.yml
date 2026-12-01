@@ -2,7 +2,7 @@ name: Build
 
 on:
   push:
-    branches: [net48]
+    branches: [net48, 'net48-*']
   pull_request:
     branches: [net48]
 
