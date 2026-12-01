@@ -10,7 +10,7 @@ You can install this on Win10/11 via cmd prompt or powershell `winget install St
 The UI layout was influenced by [Skadi](https://github.com/s1mpl3x/skadi) which is a Java GUI for livestreamer/streamlink.
 
 ## .NET Framework 4.8 build
-This branch backports the app to .NET Framework 4.8. It is based on the last upstream commit with the WPF interface, plus later upstream fixes to the shared code. It does not include the Direct2D interface or the self-updater, and it does not check for new versions. The download links above lead to the upstream .NET 10 releases.
+This branch backports the app to .NET Framework 4.8. It is based on the last upstream commit with the WPF interface, plus later upstream fixes to the shared code. It does not include the Direct2D interface or the self-updater, and it does not check for new versions.
 
 ## Pre-requisites
 * Windows 10 or later with .NET Framework 4.8 or later.
