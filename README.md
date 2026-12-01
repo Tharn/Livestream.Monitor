@@ -12,27 +12,23 @@ The UI layout was influenced by [Skadi](https://github.com/s1mpl3x/skadi) which 
 ## .NET Framework 4.8 build
 This branch backports the app to .NET Framework 4.8. It is based on the last upstream commit with the WPF interface, plus later upstream fixes to the shared code. It does not include the Direct2D interface or the self-updater, and it does not check for new versions.
 
-## Pre-requisites
-* Windows 10 or later with .NET Framework 4.8 or later.
-* [streamlink](https://github.com/streamlink/streamlink) installed and configured
+## Unique 2.30 Features
+- Windows snapping and tiling work: maximize button, title bar double-click, edge drag, `Win` + arrows.
+- Window reopens with saved size, position and maximized state.
+- Left-click on Top Streams tile opens stream. Follow/Unfollow moved to right-click menu.
+- Dark themes use solid black background.
+- New 15x15 live and offline status icons.
 
-## Building
-Install the .NET 10 SDK, which provides the C# 14 compiler, then run:
-
-```
-dotnet build Livestream.Monitor.slnx --configuration Release
-```
-
-The app is written to `Livestream.Monitor.WPF\bin\Release\net48`. Keep the DLL and config files beside the executable.
-
-## Usage
-1. Copy the build output folder anywhere you want. Each successful run of the Build workflow also provides it as an artifact.
-2. Run `Livestream.Monitor.WPF.exe`.
-3. If you already follow channels on Twitch, use Import to import any channels you already follow. (*)
-4. Add other channels manually. (*)
-5. Double-click on live channels to open the stream
-
-(*) For Twitch, you'll be required to authorize the app the first time you try to import/add/query
+## Unique 2.30 Bug Fixes
+- Popular stream alerts no longer stop their watcher.
+- Muted YouTube channels stay muted.
+- Top Streams notification toggle also updates followed stream.
+- Twitch VODs under one minute show correct length.
+- Twitch game search handles special characters.
+- Automatic refresh continues behind error dialog. One error reports at a time. Ported from upstream Direct2D fix.
+- No empty preview tooltip on offline streams. Right-click menu tooltips opaque again.
+- Maximized window stays maximized after restore from tray or second launch.
+- No black rectangles when Windows restores app from tray.
 
 ## General Features
 * Add your favourite livestreams to be monitored from **Twitch**, **YouTube** or **Kick** by their channel names (end part of the url)
