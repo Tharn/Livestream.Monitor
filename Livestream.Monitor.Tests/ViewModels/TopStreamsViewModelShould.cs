@@ -55,7 +55,7 @@ public class TopStreamsViewModelShould
         var viewModel = Create(provider, streams);
         await ((IActivate)viewModel).ActivateAsync(CancellationToken.None);
 
-        var click = viewModel.StreamClicked(new TopStreamResult(stream, channel) { IsMonitored = followed });
+        var click = viewModel.ToggleFollow(new TopStreamResult(stream, channel) { IsMonitored = followed });
         await ((IDeactivate)viewModel).DeactivateAsync(close: true, CancellationToken.None);
         request.SetException(new InvalidOperationException("The provider is unavailable."));
 
@@ -277,6 +277,21 @@ public class TopStreamsViewModelShould
         viewModel.ToggleNotify(topStream);
 
         Assert.False(followed.DontNotify);
+    }
+
+    [Fact]
+    public void OfferToUnfollowAFollowedStream()
+    {
+        var channel = new ChannelIdentifier(Substitute.For<IApiClient>(), "channel");
+        var topStream = new TopStreamResult(new LivestreamModel("channel", channel), channel);
+        var changed = new List<string>();
+        topStream.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+        Assert.Equal("Follow", topStream.FollowActionText);
+
+        topStream.IsMonitored = true;
+
+        Assert.Equal("Unfollow", topStream.FollowActionText);
+        Assert.Contains(nameof(TopStreamResult.FollowActionText), changed);
     }
 
     private static TopStreamsViewModel Create(IApiClient provider, IMonitorStreamsModel streams, INavigationService navigation = null)

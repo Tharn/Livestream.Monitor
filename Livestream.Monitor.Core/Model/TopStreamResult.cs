@@ -24,8 +24,13 @@ namespace Livestream.Monitor.Model
         public bool IsMonitored
         {
             get;
-            set => Set(ref field, value);
+            set
+            {
+                if (Set(ref field, value)) NotifyOfPropertyChange(nameof(FollowActionText));
+            }
         }
+
+        public string FollowActionText => IsMonitored ? "Unfollow" : "Follow";
 
         public bool IsBusy
         {

@@ -195,7 +195,7 @@ namespace Livestream.Monitor.WPF.ViewModels
             foreach (var row in followedRows.ToList()) row.DontNotify = livestream.DontNotify;
         }
 
-        public async Task StreamClicked(TopStreamResult topStreamResult)
+        public async Task ToggleFollow(TopStreamResult topStreamResult)
         {
             if (topStreamResult.IsBusy) return;
             topStreamResult.IsBusy = true;

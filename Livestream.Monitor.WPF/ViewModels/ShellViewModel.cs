@@ -32,6 +32,7 @@ namespace Livestream.Monitor.WPF.ViewModels
         private TrayIconService taskbarIcon;
         private bool firstMinimize = true;
         private bool confirmingSettingsClose;
+        private WindowState stateBeforeMinimize = WindowState.Normal;
 
         public ShellViewModel()
         {
@@ -85,6 +86,7 @@ namespace Livestream.Monitor.WPF.ViewModels
             set
             {
                 if (value == field) return;
+                if (value == WindowState.Minimized) stateBeforeMinimize = field;
                 field = value;
                 NotifyOfPropertyChange(() => WindowState);
                 if (field == WindowState.Minimized)
@@ -149,7 +151,7 @@ namespace Livestream.Monitor.WPF.ViewModels
         public void ShowWindow()
         {
             Application.Current.MainWindow.Show();
-            WindowState = WindowState.Normal;
+            if (WindowState == WindowState.Minimized) WindowState = stateBeforeMinimize;
             Application.Current.MainWindow.Activate();
         }
 

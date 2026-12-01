@@ -6,11 +6,8 @@
                       xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
                       mc:Ignorable="d" x:Class="Livestream.Monitor.WPF.Views.ShellView"
                       xmlns:viewModels="clr-namespace:Livestream.Monitor.WPF.ViewModels"
-                      xmlns:ui="clr-namespace:Livestream.Monitor.WPF.Core.UI"
                       d:DataContext="{d:DesignInstance Type=viewModels:ShellViewModel, IsDesignTimeCreatable=True}"
-                      cal:Bind.AtDesignTime="True" WindowState="{Binding WindowState}" AllowsTransparency="True"
-                      ShowMaxRestoreButton="False"
-                      ui:DisableMetroDoubleClickBehavior.Enabled="True"
+                      cal:Bind.AtDesignTime="True" WindowState="{Binding WindowState}"
                       Height="480" Width="810">
     <mah:MetroWindow.RightWindowCommands>
         <mah:WindowCommands>

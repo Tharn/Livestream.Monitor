@@ -60,12 +60,13 @@
                 <ItemsControl.ItemTemplate>
                     <DataTemplate DataType="model:TopStreamResult">
                         <Grid>
-                            <controls:Tile x:Name="StreamTile" Style="{StaticResource StreamTile}" cal:Message.Attach="[Click] = [StreamClicked($dataContext)]"
+                            <controls:Tile x:Name="StreamTile" Style="{StaticResource StreamTile}" cal:Message.Attach="[Click] = [OpenStream($dataContext)]"
                                            Height="120" Width="Auto" Margin="3" HorizontalAlignment="Stretch">
                                 <controls:Tile.ContextMenu>
                                     <!-- 'Action.TargetWithoutContext' allows us to use to the view model as the datacontext rather than the individual item -->
                                     <ContextMenu Style="{StaticResource CompactContextMenuStyle}"
                                                  cal:Action.TargetWithoutContext="{Binding Source={x:Reference Items}, Path=DataContext}">
+                                        <MenuItem Header="{Binding FollowActionText}" cal:Message.Attach="[Click] = [ToggleFollow($dataContext)]" />
                                         <MenuItem Header="Copy Stream URL" cal:Message.Attach="[Click] = [CopyStreamUrl($dataContext)]" />
                                         <MenuItem Header="Open Stream" cal:Message.Attach="[Click] = [OpenStream($dataContext)]" />
                                         <MenuItem Header="Open Stream in Browser" cal:Message.Attach="[Click] = [OpenStreamInBrowser($dataContext)]" />
@@ -130,7 +131,7 @@
         </ScrollViewer>
 
         <!-- Footer -->
-        <TextBlock Grid.Row="2" Text="Click a tile to add or remove the channel from your list." HorizontalAlignment="Left" Margin="10" />
+        <TextBlock Grid.Row="2" Text="Click a tile to watch. Right click to follow or unfollow." HorizontalAlignment="Left" Margin="10" />
         <StackPanel Grid.Row="2" Orientation="Horizontal" VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="5">
             <TextBlock Text="Items:" VerticalAlignment="Center" Margin="5" />
             <ComboBox ItemsSource="{Binding PageSizeOptions}" SelectedItem="{Binding ItemsPerPage, Mode=TwoWay}"

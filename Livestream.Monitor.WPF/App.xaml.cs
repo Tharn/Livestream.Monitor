@@ -8,6 +8,7 @@ using Livestream.Monitor.Core.UI;
 using Livestream.Monitor.Core.Utility;
 using Livestream.Monitor.Model.ApiClients;
 using Livestream.Monitor.Model.Monitoring;
+using Livestream.Monitor.WPF.ViewModels;
 
 namespace Livestream.Monitor.WPF
 {
@@ -82,6 +83,12 @@ namespace Livestream.Monitor.WPF
         {
             foreach (Window window in Current.Windows)
             {
+                if (window.DataContext is ShellViewModel shell)
+                {
+                    shell.ShowWindow();
+                    continue;
+                }
+
                 if (window.WindowState == WindowState.Minimized)
                 {
                     // ReSharper disable once PossibleNullReferenceException -- A running app has a main window.
