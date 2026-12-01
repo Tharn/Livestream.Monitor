@@ -11,6 +11,7 @@ internal sealed class MainWindowPlacement
     private const uint MonitorDefaultToNull = 0;
     private const uint MonitorDefaultToNearest = 2;
     private const uint NoSize = 0x0001;
+    private const uint NoMove = 0x0002;
     private const uint NoZOrder = 0x0004;
     private const uint NoActivate = 0x0010;
 
@@ -37,9 +38,26 @@ internal sealed class MainWindowPlacement
         Capture();
     }
 
+    /// <summary>Whether the window was maximized when saved. The caller maximizes it once the bounds are restored.</summary>
+    public bool RestoreMaximized => !usedFallback && savedLocation is { Maximized: true };
+
     public void Capture()
     {
-        if (!IsIconic(window) && !IsZoomed(window) && GetWindowRect(window, out var bounds)) location = new WindowLocation(bounds.Left, bounds.Top);
+        // A minimized window keeps what was captured before it was minimized.
+        if (IsIconic(window)) return;
+
+        if (IsZoomed(window))
+        {
+            if (location is { } normal) location = OnCurrentMonitor(normal) with { Maximized = true };
+        }
+        else if (GetWindowRect(window, out var bounds))
+        {
+            location = new WindowLocation(
+                X: bounds.Left,
+                Y: bounds.Top,
+                Width: bounds.Right - bounds.Left,
+                Height: bounds.Bottom - bounds.Top);
+        }
     }
 
     public void Save()
@@ -95,6 +113,9 @@ internal sealed class MainWindowPlacement
                 if (!Move(x, y) || !GetWindowRect(window, out current)) return false;
             }
 
+            // Resize on the destination display, so that a DPI change cannot rescale the saved size.
+            if (saved.HasSize && (!Resize(saved.Width, saved.Height) || !GetWindowRect(window, out current))) return false;
+
             if (FindSavedMonitor(current, MonitorDefaultToNull) == 0) return false;
 
             return TryMoveToPosition(saved.X, saved.Y, out var placed) && HasReachableTitle(placed);
@@ -102,8 +123,9 @@ internal sealed class MainWindowPlacement
 
         nint FindSavedMonitor(Rect size, uint flags)
         {
-            int width = size.Right - size.Left;
-            int height = size.Bottom - size.Top;
+            // A position saved without a size keeps the current size.
+            int width = saved.HasSize ? saved.Width : size.Right - size.Left;
+            int height = saved.HasSize ? saved.Height : size.Bottom - size.Top;
             if (saved.X > int.MaxValue - width || saved.Y > int.MaxValue - height) return 0;
 
             var target = new Rect { Left = saved.X, Top = saved.Y, Right = saved.X + width, Bottom = saved.Y + height };
@@ -145,6 +167,31 @@ internal sealed class MainWindowPlacement
         }
     }
 
+    /// <summary>
+    /// Returns the normal bounds, centered on the monitor of the maximized window if they belong to another one.
+    /// Windows maximizes a window on the monitor holding its bounds, so this keeps the monitor across restarts.
+    /// </summary>
+    private WindowLocation OnCurrentMonitor(WindowLocation normal)
+    {
+        var bounds = new Rect { Left = normal.X, Top = normal.Y, Right = normal.X + normal.Width, Bottom = normal.Y + normal.Height };
+        nint monitor = MonitorFromWindow(window, MonitorDefaultToNearest);
+        if (MonitorFromRect(in bounds, MonitorDefaultToNearest) == monitor) return normal;
+
+        var info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
+        if (!GetMonitorInfo(monitor, ref info)) return normal;
+
+        var work = info.WorkArea;
+        int width = Math.Min(normal.Width, work.Right - work.Left);
+        int height = Math.Min(normal.Height, work.Bottom - work.Top);
+        return normal with
+        {
+            X = work.Left + (work.Right - work.Left - width) / 2,
+            Y = work.Top + (work.Bottom - work.Top - height) / 2,
+            Width = width,
+            Height = height,
+        };
+    }
+
     private bool TryMoveToPosition(int x, int y, out Rect bounds)
     {
         bounds = default;
@@ -167,6 +214,9 @@ internal sealed class MainWindowPlacement
 
     private bool Move(int x, int y) =>
         SetWindowPos(window, insertAfter: 0, x, y, width: 0, height: 0, flags: NoSize | NoZOrder | NoActivate);
+
+    private bool Resize(int width, int height) =>
+        SetWindowPos(window, insertAfter: 0, x: 0, y: 0, width, height, flags: NoMove | NoZOrder | NoActivate);
 
     [StructLayout(LayoutKind.Sequential)]
     private struct Rect
@@ -203,6 +253,9 @@ internal sealed class MainWindowPlacement
 
     [DllImport("user32.dll", ExactSpelling = true)]
     private static extern nint MonitorFromRect(in Rect bounds, uint flags);
+
+    [DllImport("user32.dll", ExactSpelling = true)]
+    private static extern nint MonitorFromWindow(nint window, uint flags);
 
     [return: MarshalAs(UnmanagedType.Bool)]
     private delegate bool MonitorCallback(

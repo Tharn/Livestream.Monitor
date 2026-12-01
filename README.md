@@ -44,6 +44,7 @@ The app is written to `Livestream.Monitor.WPF\bin\Release\net48`. Keep the DLL a
   * Click a VOD tile to launch it in your configured player. Right click to copy its URL or open it in your browser.
 * Filter your channel list to find and manage streams quickly
 * Windows snapping and tiling: drag the window to a screen edge or use `Win` + arrow keys
+* The window reopens with the size, position and maximized state it was closed with
 * Notifications for streams coming online
 * Notifications for popular streams (so you never miss a special event)
 * Notifications for game or category changes on followed streams

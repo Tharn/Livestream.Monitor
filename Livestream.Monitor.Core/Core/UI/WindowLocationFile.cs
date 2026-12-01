@@ -6,8 +6,20 @@ using System.Text.Json.Serialization;
 
 namespace Livestream.Monitor.Core.UI;
 
-/// <summary>The top-left corner of a window in virtual-screen coordinates.</summary>
-internal readonly record struct WindowLocation([property: JsonRequired] int X, [property: JsonRequired] int Y);
+/// <summary>
+/// The bounds of a window in virtual-screen coordinates when neither minimized nor maximized, and whether it was
+/// maximized. Files saved by earlier versions hold only the top-left corner, which leaves the size at zero.
+/// </summary>
+internal readonly record struct WindowLocation(
+    [property: JsonRequired] int X,
+    [property: JsonRequired] int Y,
+    int Width = 0,
+    int Height = 0,
+    bool Maximized = false)
+{
+    [JsonIgnore]
+    public bool HasSize => Width > 0 && Height > 0;
+}
 
 internal static class WindowLocationFile
 {

@@ -67,7 +67,11 @@ namespace Livestream.Monitor.WPF.Core.UI
                 {
                     var placement = CreateMainWindowPlacement(window);
                     window.LocationChanged += (_, _) => placement.Capture();
+                    window.SizeChanged += (_, _) => placement.Capture();
+                    window.StateChanged += (_, _) => placement.Capture();
                     window.Closed += (_, _) => placement.Save();
+                    // Keeps the binding of the window state to its view model.
+                    if (placement.RestoreMaximized) window.SetCurrentValue(Window.WindowStateProperty, WindowState.Maximized);
                 };
             }
 
