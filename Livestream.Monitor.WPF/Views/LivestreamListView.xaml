@@ -23,6 +23,10 @@
                                      DataContext="{Binding PlacementTarget.(FrameworkElement.DataContext), RelativeSource={RelativeSource Self}}"
                                      d:DataContext="{d:DesignInstance Type=model:LivestreamModel}"
                                      cal:Action.TargetWithoutContext="{Binding Source={x:Reference LayoutControl}, Path=DataContext}">
+                            <ContextMenu.Resources>
+                                <!-- Keeps the row style's see-through tooltip, meant for the preview image, out of this menu. -->
+                                <Style TargetType="ToolTip" BasedOn="{StaticResource WrappedToolTip}" />
+                            </ContextMenu.Resources>
                             <MenuItem Header="Remove from list" cal:Message.Attach="[Click] = [RemoveLivestream]" />
                             <MenuItem Header="Copy Stream URL" cal:Message.Attach="[Click] = [CopyLivestreamUrl]" />
                             <MenuItem Header="Open in Browser" cal:Message.Attach="[Click] = [OpenStreamInBrowser]" />
@@ -56,6 +60,12 @@
                                     </Border>
                                 </Setter.Value>
                             </Setter>
+                            <Style.Triggers>
+                                <!-- An offline stream has no current preview image to show. -->
+                                <DataTrigger Binding="{Binding Live}" Value="False">
+                                    <Setter Property="ToolTipService.IsEnabled" Value="False" />
+                                </DataTrigger>
+                            </Style.Triggers>
                         </Style>
                     </DataGrid.RowStyle>
                     <DataGrid.Columns>
