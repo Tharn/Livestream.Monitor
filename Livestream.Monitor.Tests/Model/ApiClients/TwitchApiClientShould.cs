@@ -11,6 +11,7 @@ using Livestream.Monitor.Core.Settings;
 using Livestream.Monitor.Model;
 using Livestream.Monitor.Model.ApiClients;
 using Livestream.Monitor.Model.Monitoring;
+using Livestream.Monitor.Tests.TestFramework;
 using NSubstitute;
 using Xunit;
 
@@ -24,7 +25,10 @@ public sealed class TwitchApiClientShould
 
     public TwitchApiClientShould()
     {
-        sut = new TwitchApiClient(client, Substitute.For<ISettingsHandler>());
+        sut = new TwitchApiClient(
+            client,
+            Substitute.For<ISettingsHandler>(),
+            new ThumbnailVersions(new StubHttpMessageHandler(_ => new HttpResponseMessage(System.Net.HttpStatusCode.NotFound))));
         client.GetUsers(Arg.Any<GetUsersQuery>(), Arg.Any<CancellationToken>()).Returns(new List<User>());
     }
 

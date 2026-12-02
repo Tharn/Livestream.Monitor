@@ -21,7 +21,7 @@ namespace Livestream.Monitor.Model
             var smallThumbnail = stream.ThumbnailTemplateUrl.Replace("{width}", "80").Replace("{height}", "45");
             livestreamModel.ThumbnailUrls = new ThumbnailUrls()
             {
-                Large = ThumbnailRefresh.AddTimeSlot(largeThumbnail),
+                Large = largeThumbnail,
                 Medium = mediumThumbnail,
                 Small = smallThumbnail,
             };

@@ -4,7 +4,6 @@ using System.IO;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Threading;
-using Livestream.Monitor.Model;
 
 namespace Livestream.Monitor.Core.Settings
 {
@@ -125,12 +124,6 @@ namespace Livestream.Monitor.Core.Settings
 
             // Later reads share this instance, so changes made through it are saved for the rest of the session.
             settings.PropertyChanged += SettingsOnPropertyChanged;
-            ThumbnailRefresh.Minutes = settings.ThumbnailRefreshMinutes;
-            settings.PropertyChanged += (_, e) =>
-            {
-                if (e.PropertyName == nameof(Settings.ThumbnailRefreshMinutes))
-                    ThumbnailRefresh.Minutes = settings.ThumbnailRefreshMinutes;
-            };
             settings.ExcludeFromNotifying.CollectionChanged += (_, _) => SaveSettings();
             settings.CategoryChangeNotifications.CollectionChanged += (_, _) => SaveSettings();
             settingsLoaded = true;

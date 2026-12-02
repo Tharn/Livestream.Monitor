@@ -86,17 +86,6 @@ public partial class SettingsView
     private void CommitViewerThreshold(object sender, RoutedEventArgs e) =>
         ((SettingsViewModel)DataContext).CommitViewerThreshold();
 
-    private void CommitThumbnailRefresh(object sender, RoutedEventArgs e) =>
-        ((SettingsViewModel)DataContext).CommitThumbnailRefresh();
-
-    private void ThumbnailRefreshKeyDown(object sender, KeyEventArgs e)
-    {
-        if (e.Key != Key.Enter) return;
-
-        CommitThumbnailRefresh(sender, e);
-        e.Handled = true;
-    }
-
     private void ViewerThresholdKeyDown(object sender, KeyEventArgs e)
     {
         if (e.Key != Key.Enter) return;

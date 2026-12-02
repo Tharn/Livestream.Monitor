@@ -19,7 +19,8 @@ namespace Livestream.Monitor.Model.ApiClients
 {
     public class TwitchApiClient(
         ITwitchTvHelixReadonlyClient twitchTvHelixClient,
-        ISettingsHandler settingsHandler)
+        ISettingsHandler settingsHandler,
+        ThumbnailVersions thumbnailVersions = null)
         : IApiClient
     {
         public const string API_NAME = "twitchtv";
@@ -37,6 +38,7 @@ namespace Livestream.Monitor.Model.ApiClients
 
         private readonly ITwitchTvHelixReadonlyClient twitchTvHelixClient = twitchTvHelixClient ?? throw new ArgumentNullException(nameof(twitchTvHelixClient));
         private readonly ISettingsHandler settingsHandler = settingsHandler ?? throw new ArgumentNullException(nameof(settingsHandler));
+        private readonly ThumbnailVersions thumbnailVersions = thumbnailVersions ?? new ThumbnailVersions();
         private readonly HashSet<ChannelIdentifier> monitoredChannels = [];
         private readonly Dictionary<string, string> gameNameToIdMap = new();
         private readonly Dictionary<string, User> streamDisplayNameToUserMap = new();
@@ -233,6 +235,8 @@ namespace Livestream.Monitor.Model.ApiClients
                 });
             }
 
+            await thumbnailVersions.ApplyAsync(queryResults.Select(x => x.LivestreamModel), cancellationToken);
+
             var offlineStreams = monitoredChannels.Where(x => onlineStreams.All(y => y.UserId != x.ChannelId)).ToList();
             foreach (var offlineStream in offlineStreams)
             {
@@ -373,6 +377,8 @@ namespace Livestream.Monitor.Model.ApiClients
 
                 livestreamModels.Add(livestreamModel);
             }
+
+            await thumbnailVersions.ApplyAsync(livestreamModels, CancellationToken.None);
 
             return new TopStreamsResponse()
             {

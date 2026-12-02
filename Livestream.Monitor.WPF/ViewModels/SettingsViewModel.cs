@@ -9,7 +9,6 @@ using Caliburn.Micro;
 using Livestream.Monitor.Core.Settings;
 using Livestream.Monitor.Core.UI;
 using Livestream.Monitor.Core.Utility;
-using Livestream.Monitor.Model;
 using Livestream.Monitor.Model.ApiClients;
 using Livestream.Monitor.WPF.Core;
 using Livestream.Monitor.WPF.Core.UI;
@@ -76,19 +75,6 @@ namespace Livestream.Monitor.WPF.ViewModels
                 if (Set(ref field, value)) NotifyOfPropertyChange(() => ViewerThresholdError);
             }
         }
-
-        public string ThumbnailRefreshText
-        {
-            get;
-            set
-            {
-                if (Set(ref field, value)) NotifyOfPropertyChange(() => ThumbnailRefreshError);
-            }
-        } = ThumbnailRefresh.DefaultMinutes.ToString(CultureInfo.InvariantCulture);
-
-        public string ThumbnailRefreshError => TryReadThumbnailRefresh(out _)
-            ? ""
-            : $"Enter a whole number from {ThumbnailRefresh.MinimumMinutes} to {ThumbnailRefresh.MaximumMinutes}.";
 
         public string ViewerThresholdError => TryReadViewerThreshold(out _) ? "" : "Enter a viewer threshold, or 0 to turn it off.";
 
@@ -169,14 +155,6 @@ namespace Livestream.Monitor.WPF.ViewModels
             if (settingsHandler.Settings.MinimumEventViewers == minimum) return;
 
             SavePreference(settings => settings.MinimumEventViewers = minimum);
-        }
-
-        public void CommitThumbnailRefresh()
-        {
-            if (settingsHandler == null || !TryReadThumbnailRefresh(out var minutes)) return;
-            if (settingsHandler.Settings.ThumbnailRefreshMinutes == minutes) return;
-
-            SavePreference(settings => settings.ThumbnailRefreshMinutes = minutes);
         }
 
         public bool RevealPendingPlatform()
@@ -266,7 +244,6 @@ namespace Livestream.Monitor.WPF.ViewModels
             Kick.LoadFrom(settings.Kick ?? new KickSettings());
             YouTube.LoadFrom(settings.YouTube ?? new YouTubeSettings());
             ViewerThresholdText = settings.MinimumEventViewers.ToString(CultureInfo.InvariantCulture);
-            ThumbnailRefreshText = settings.ThumbnailRefreshMinutes.ToString(CultureInfo.InvariantCulture);
         }
 
         protected override async Task OnActivateAsync(CancellationToken cancellationToken)
@@ -294,10 +271,6 @@ namespace Livestream.Monitor.WPF.ViewModels
 
         private bool TryReadViewerThreshold(out int minimum) =>
             int.TryParse(ViewerThresholdText, NumberStyles.None, CultureInfo.InvariantCulture, out minimum);
-
-        private bool TryReadThumbnailRefresh(out int minutes) =>
-            int.TryParse(ThumbnailRefreshText, NumberStyles.None, CultureInfo.InvariantCulture, out minutes)
-            && minutes >= ThumbnailRefresh.MinimumMinutes && minutes <= ThumbnailRefresh.MaximumMinutes;
 
         private void SavePreference(Action<Settings> change)
         {
@@ -335,9 +308,6 @@ namespace Livestream.Monitor.WPF.ViewModels
                     break;
                 case nameof(Settings.MinimumEventViewers):
                     ViewerThresholdText = settingsHandler.Settings.MinimumEventViewers.ToString(CultureInfo.InvariantCulture);
-                    break;
-                case nameof(Settings.ThumbnailRefreshMinutes):
-                    ThumbnailRefreshText = settingsHandler.Settings.ThumbnailRefreshMinutes.ToString(CultureInfo.InvariantCulture);
                     break;
                 case nameof(Settings.StreamNotificationImage):
                     NotifyOfPropertyChange(() => ChannelIconSelected);
