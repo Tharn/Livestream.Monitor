@@ -44,7 +44,7 @@ namespace Livestream.Monitor.WPF
             if (isDefaultProfile)
             {
                 var localData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-                localDataDirectory = Path.Combine(localData, "Livestream.Monitor");
+                localDataDirectory = Path.Combine(localData, "Livestream Monitor");
             }
 
             var dispatcher = Dispatcher.CurrentDispatcher;
