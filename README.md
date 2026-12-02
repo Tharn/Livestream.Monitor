@@ -29,6 +29,9 @@ This branch backports the app to .NET Framework 4.8. It is based on the last ups
 - No empty preview tooltip on offline streams. Right-click menu tooltips opaque again.
 - Maximized window stays maximized after restore from tray or second launch.
 - No black rectangles when Windows restores app from tray.
+- Twitch preview pictures stay current. The app checks each picture's ETag on every stream refresh and downloads it again only when Twitch has changed it. YouTube and Kick previews are not covered yet.
+- Exit from the tray menu no longer crashes the app, so the tray icon is always removed. Closing a stream notification with its X button uses the same fix.
+- Tray icon is also removed when the application exits by any other route.
 
 ## General Features
 * Add your favourite livestreams to be monitored from **Twitch**, **YouTube** or **Kick** by their channel names (end part of the url)
