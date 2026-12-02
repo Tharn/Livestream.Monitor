@@ -6,6 +6,7 @@ using Livestream.Monitor.Core;
 using Livestream.Monitor.Core.Settings;
 using Livestream.Monitor.Core.UI;
 using Livestream.Monitor.Core.Utility;
+using Livestream.Monitor.Model;
 using Livestream.Monitor.Model.ApiClients;
 using Livestream.Monitor.Model.Monitoring;
 using Livestream.Monitor.WPF.ViewModels;
@@ -29,6 +30,7 @@ namespace Livestream.Monitor.WPF
 
         internal static string WindowLocationPath => Path.Combine(localDataDirectory, WindowLocationFile.FileName);
         private static string CachePath => Path.Combine(localDataDirectory, CacheHandler.CacheFileName);
+        private static string ThumbnailLogPath => Path.Combine(localDataDirectory, ThumbnailLog.FileName);
 
         [STAThread]
         public static void Main(string[] args)
@@ -73,7 +75,7 @@ namespace Livestream.Monitor.WPF
         internal static void CreateServices()
         {
             SettingsHandler = new SettingsHandler();
-            ApiClientFactory = new ApiClientFactory(SettingsHandler, CachePath);
+            ApiClientFactory = new ApiClientFactory(SettingsHandler, CachePath, ThumbnailLogPath);
             FileHandler = new MonitoredStreamsFileHandler(ApiClientFactory);
             StreamsModel = new MonitorStreamsModel(FileHandler, SettingsHandler, ApiClientFactory);
         }

@@ -17,11 +17,12 @@ namespace Livestream.Monitor.Model.ApiClients
 
         private readonly List<IApiClient> apiClients = new();
 
-        public ApiClientFactory(ISettingsHandler settingsHandler, string cachePath)
+        public ApiClientFactory(ISettingsHandler settingsHandler, string cachePath, string thumbnailLogPath = null)
         {
             if (settingsHandler == null) throw new ArgumentNullException(nameof(settingsHandler));
 
-            twitchApiClient = new TwitchApiClient(new TwitchTvHelixHelixReadonlyClient(), settingsHandler);
+            var thumbnailVersions = new ThumbnailVersions(log: thumbnailLogPath == null ? null : new ThumbnailLog(thumbnailLogPath).Write);
+            twitchApiClient = new TwitchApiClient(new TwitchTvHelixHelixReadonlyClient(), settingsHandler, thumbnailVersions);
             var cacheHandler = new CacheHandler(cachePath);
             youtubeApiClient = new YoutubeApiClient(new YoutubeReadonlyClient(), cacheHandler);
             kickApiClient = new KickApiClient(new KickReadonlyClient(), cacheHandler);
