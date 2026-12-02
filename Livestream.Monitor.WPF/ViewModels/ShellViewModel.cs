@@ -188,7 +188,7 @@ namespace Livestream.Monitor.WPF.ViewModels
         {
             if (Execute.InDesignMode) return;
 
-            taskbarIcon = new TrayIconService(ShowWindow, () => TryCloseAsync(true));
+            taskbarIcon = new TrayIconService(ShowWindow, () => TryCloseAsync());
             await InitializeMonitorStreamsModel();
             popularLivestreamWatcher.StartWatching();
             base.OnViewLoaded(view);

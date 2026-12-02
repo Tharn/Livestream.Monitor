@@ -56,7 +56,7 @@
                                    Margin="2,2,4,4" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" />
                     <Button x:Name="CloseButton" Grid.Row="0" Grid.Column="2" Content="X" FontWeight="UltraBold"
                                 Width="20" Height="20" HorizontalAlignment="Right"
-                                cal:Message.Attach="[Click] = [TryCloseAsync(true)]" />
+                                cal:Message.Attach="[Click] = [TryCloseAsync()]" />
                 </Grid>
             </Border>
         </DataTemplate>

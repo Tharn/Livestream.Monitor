@@ -126,7 +126,21 @@ public sealed class TrayIconService : IDisposable
     }
 
     // ReSharper disable once AsyncVoidEventHandlerMethod
-    private async void OnExit(object sender, RoutedEventArgs e) => await exit();
+    private async void OnExit(object sender, RoutedEventArgs e) => await ExitAsync();
+
+    internal async Task ExitAsync()
+    {
+        try
+        {
+            await exit();
+        }
+        catch (Exception)
+        {
+            // An error here would end the process at once, without removing the icon. Shut down the application
+            // instead, which removes it.
+            Application.Current?.Shutdown();
+        }
+    }
 
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
