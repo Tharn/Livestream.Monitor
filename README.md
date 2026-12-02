@@ -114,4 +114,4 @@ Now you should be able to use the VOD browser screen in the app to launch any Yo
 
 #### My <platform> auth token is invalid, how can I fix this?
 
-Open `settings.json` (located in the app’s directory), delete your token, and relaunch the app to reauthorize.
+Open `settings.json` (located in `%LocalAppData%\Livestream Monitor`), delete your token, and relaunch the app to reauthorize.

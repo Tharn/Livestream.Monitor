@@ -33,19 +33,23 @@ namespace Livestream.Monitor.WPF
         [STAThread]
         public static void Main(string[] args)
         {
-            // Settings and followed streams are files in the working directory, which a launch from another directory
-            // would otherwise create there.
+            // Settings, followed streams and error logs are files in the working directory, which a launch from another
+            // directory would otherwise create there. The default profile lives in local application data, since the
+            // program folder is usually not writable.
             const string DataDirectoryOption = "--data-directory";
             var index = Array.IndexOf(args, DataDirectoryOption);
             var isDefaultProfile = index < 0 || index + 1 >= args.Length;
-            var dataDirectory = isDefaultProfile ? AppContext.BaseDirectory : args[index + 1];
-            Directory.SetCurrentDirectory(dataDirectory);
+            var dataDirectory = isDefaultProfile
+                ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Livestream Monitor")
+                : args[index + 1];
 
             if (isDefaultProfile)
             {
-                var localData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-                localDataDirectory = Path.Combine(localData, "Livestream Monitor");
+                Directory.CreateDirectory(dataDirectory);
+                localDataDirectory = dataDirectory;
             }
+
+            Directory.SetCurrentDirectory(dataDirectory);
 
             var dispatcher = Dispatcher.CurrentDispatcher;
 
