@@ -8,6 +8,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Livestream.Monitor.Model;
 using Livestream.Monitor.Model.ApiClients;
+using Livestream.Monitor.Model.Monitoring;
 using Livestream.Monitor.Tests.TestFramework;
 using NSubstitute;
 using Xunit;
