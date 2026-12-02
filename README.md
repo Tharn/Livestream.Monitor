@@ -18,6 +18,7 @@ This branch backports the app to .NET Framework 4.8. It is based on the last ups
 - Left-click on Top Streams tile opens stream. Follow/Unfollow moved to right-click menu.
 - Dark themes use solid black background.
 - New 15x15 live and offline status icons.
+- App now keeps all settings and logs in AppData.
 
 ## Unique 2.30 Bug Fixes
 - Popular stream alerts no longer stop their watcher.
