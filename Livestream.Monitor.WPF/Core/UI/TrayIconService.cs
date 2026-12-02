@@ -20,6 +20,7 @@ public sealed class TrayIconService : IDisposable
     private readonly Action show;
     private readonly Func<Task> exit;
     private TrayMinimizedView minimizedPopup;
+    private bool disposed;
 
     public TrayIconService(Action show, Func<Task> exit)
     {
@@ -30,10 +31,10 @@ public sealed class TrayIconService : IDisposable
             ?? throw new InvalidOperationException("The embedded tray icon is missing.");
         using var source = new Icon(stream);
         image = (Icon)source.Clone();
-        menu = new ContextMenu
-        {
-            Style = (Style)Application.Current.FindResource("CompactContextMenuWithoutCheckmarkColumnStyle"),
-        };
+        menu = new ContextMenu();
+        if (Application.Current != null)
+            menu.Style = (Style)Application.Current.FindResource("CompactContextMenuWithoutCheckmarkColumnStyle");
+
         var showItem = new MenuItem { Header = "Show" };
         var exitItem = new MenuItem { Header = "Exit" };
         showItem.Click += (_, _) => show();
@@ -52,6 +53,11 @@ public sealed class TrayIconService : IDisposable
 
         icon.MouseUp += OnTrayMouseUp;
         icon.DoubleClick += (_, _) => show();
+
+        // Windows only removes the icon of a process which has ended once the mouse passes over it. An icon which is
+        // not removed before the process ends is left behind, so remove it however the application ends.
+        if (Application.Current != null) Application.Current.Exit += OnApplicationExit;
+        AppDomain.CurrentDomain.ProcessExit += OnProcessExit;
     }
 
     public void NotifyMinimized(Action disablePopup)
@@ -63,10 +69,47 @@ public sealed class TrayIconService : IDisposable
 
     public void Dispose()
     {
-        minimizedPopup?.Close();
-        icon.Dispose();
-        menu.IsOpen = false;
-        image.Dispose();
+        if (disposed) return;
+
+        disposed = true;
+        if (Application.Current != null) Application.Current.Exit -= OnApplicationExit;
+        AppDomain.CurrentDomain.ProcessExit -= OnProcessExit;
+
+        try
+        {
+            // Removing the icon comes first, so nothing which fails later can leave it behind.
+            icon.Visible = false;
+            icon.Dispose();
+        }
+        finally
+        {
+            try
+            {
+                minimizedPopup?.Close();
+                menu.IsOpen = false;
+            }
+            catch (InvalidOperationException)
+            {
+                // The popup or menu is already closing.
+            }
+
+            image.Dispose();
+        }
+    }
+
+    private void OnApplicationExit(object sender, ExitEventArgs e) => Dispose();
+
+    private void OnProcessExit(object sender, EventArgs e)
+    {
+        // The last chance, usually on another thread, so only take the icon off the screen.
+        try
+        {
+            icon.Visible = false;
+        }
+        catch (Exception)
+        {
+            // Nothing more can be done while the process ends.
+        }
     }
 
     private void OnTrayMouseUp(object sender, Forms.MouseEventArgs e)

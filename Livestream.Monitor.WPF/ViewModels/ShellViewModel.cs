@@ -197,7 +197,7 @@ namespace Livestream.Monitor.WPF.ViewModels
         protected override async Task OnDeactivateAsync(bool close, CancellationToken cancellationToken)
         {
             popularLivestreamWatcher.StopWatching();
-            taskbarIcon?.Dispose(); // this will be cleaned up on app close anyway but this is a bit cleaner
+            taskbarIcon?.Dispose(); // the icon also removes itself when the application exits
             await base.OnDeactivateAsync(close, cancellationToken);
         }
 
