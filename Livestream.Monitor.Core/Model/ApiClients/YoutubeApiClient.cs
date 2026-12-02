@@ -435,7 +435,7 @@ namespace Livestream.Monitor.Model.ApiClients
                 {
                     Small = snippet.Thumbnails?.Default?.Url,
                     Medium = snippet.Thumbnails?.Standard?.Url,
-                    Large = snippet.Thumbnails?.Maxres?.Url,
+                    Large = ThumbnailRefresh.AddTimeSlot(snippet.Thumbnails?.Maxres?.Url),
                 };
 
                 livestreamModel.Viewers = videoDetails.LiveStreamingDetails.ConcurrentViewers;

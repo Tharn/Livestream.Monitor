@@ -107,6 +107,27 @@
                                   ToolTip="When checked, the first minimize-to-tray popup after launch is disabled." />
                         <CheckBox x:Name="HideStreamOutputOnLoad" Content="Hide stream output on load"
                                   ToolTip="When checked, the stream output box is hidden after a successful launch." />
+                        <TextBlock Text="Preview picture refresh (minutes)" Margin="0,5,0,0"
+                                   ToolTip="The most often live stream preview pictures are loaded again, from 1 to 60 minutes.&#10;Twitch updates its pictures about every 3 to 5 minutes.&#10;The stream list reloads them when it refreshes, every minute. Top Streams reloads them when you refresh or change page." />
+                        <TextBox x:Name="ThumbnailRefresh" MaxLength="2" HorizontalAlignment="Left" MinWidth="60"
+                                 Text="{Binding ThumbnailRefreshText, UpdateSourceTrigger=PropertyChanged}"
+                                 LostFocus="CommitThumbnailRefresh" PreviewKeyDown="ThumbnailRefreshKeyDown"
+                                 AutomationProperties.Name="Preview picture refresh in minutes">
+                            <i:Interaction.Behaviors>
+                                <ui:RestrictTextBoxInputBehavior RegularExpression="^\d+$" />
+                            </i:Interaction.Behaviors>
+                        </TextBox>
+                        <TextBlock Text="{Binding ThumbnailRefreshError}" TextWrapping="Wrap">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource SettingsErrorText}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding ThumbnailRefreshError}" Value="">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
                         <Button x:Name="OpenSettings" Content="Open settings file" Margin="0,5,0,0" />
                     </StackPanel>
                 </Expander>

@@ -101,6 +101,14 @@ namespace Livestream.Monitor.Core.Settings
             set => Set(ref field, value);
         } = DefaultMinimumPopularEventViewers;
 
+        /// <summary> How often, in minutes, live stream preview pictures are loaded again. </summary>
+        [DefaultValue(ThumbnailRefresh.DefaultMinutes)]
+        public int ThumbnailRefreshMinutes
+        {
+            get;
+            set => Set(ref field, value);
+        } = ThumbnailRefresh.DefaultMinutes;
+
         public bool DisableNotifications
         {
             get;
