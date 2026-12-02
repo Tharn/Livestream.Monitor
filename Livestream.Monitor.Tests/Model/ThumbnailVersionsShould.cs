@@ -22,7 +22,6 @@ public sealed class ThumbnailVersionsShould
     private string etag = "\"first\"";
     private HttpStatusCode status = HttpStatusCode.OK;
     private bool fail;
-    private readonly List<string> logged = [];
     private readonly StubHttpMessageHandler handler;
     private readonly ThumbnailVersions sut;
 
@@ -36,7 +35,7 @@ public sealed class ThumbnailVersionsShould
             if (etag != null) response.Headers.ETag = new EntityTagHeaderValue(etag);
             return response;
         });
-        sut = new ThumbnailVersions(handler, logged.Add);
+        sut = new ThumbnailVersions(handler);
     }
 
     [Fact]
@@ -152,54 +151,6 @@ public sealed class ThumbnailVersionsShould
         cancelled.Cancel();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => sut.ApplyAsync([Live()], cancelled.Token));
-    }
-
-    [Fact]
-    public async Task LogTheStatusAndETagOfEachCheck()
-    {
-        await Apply(Live());
-        await Apply(Live());
-        etag = "\"second\"";
-        await Apply(Live());
-
-        Assert.Equal(
-        [
-            $"{Url} status=200 etag=\"first\" version=1 (first check)",
-            $"{Url} status=200 etag=\"first\" version=1 (same, kept)",
-            $"{Url} status=200 etag=\"second\" version=2 (changed, new version)",
-        ], logged);
-    }
-
-    [Fact]
-    public async Task LogWhenTheServerSendsNoETag()
-    {
-        etag = null;
-
-        await Apply(Live());
-
-        Assert.Equal([$"{Url} status=200 etag=none version=1 (first check)"], logged);
-    }
-
-    [Fact]
-    public async Task LogAFailedCheck()
-    {
-        fail = true;
-
-        await Apply(Live());
-
-        var line = Assert.Single(logged);
-        Assert.StartsWith($"{Url} check failed (HttpRequestException: offline)", line);
-    }
-
-    [Fact]
-    public async Task LogNothingForStreamsThatAreNotChecked()
-    {
-        var offline = Live();
-        offline.Live = false;
-
-        await Apply(offline);
-
-        Assert.Empty(logged);
     }
 
     private Task Apply(params LivestreamModel[] streams) => sut.ApplyAsync(streams, CancellationToken.None);

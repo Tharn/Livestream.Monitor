@@ -19,14 +19,10 @@ namespace Livestream.Monitor.Model
     {
         private readonly HttpClient httpClient;
         private readonly ConcurrentDictionary<string, State> states = new();
-        private readonly Action<string> log;
 
-        /// <param name="handler">Replaces the network handler, for tests.</param>
-        /// <param name="log">Receives one line per check, with the answer of the server. Nothing is logged without it.</param>
-        public ThumbnailVersions(HttpMessageHandler handler = null, Action<string> log = null)
+        public ThumbnailVersions(HttpMessageHandler handler = null)
         {
             httpClient = handler == null ? HttpClientExtensions.CreateCompressionHttpClient() : new HttpClient(handler);
-            this.log = log ?? (_ => { });
         }
 
         /// <summary>
@@ -56,24 +52,17 @@ namespace Livestream.Monitor.Model
                 using var response = await httpClient.SendAsync(request, timeout);
 
                 // Without a usable ETag a change cannot be told, so the picture is loaded again to be safe.
-                var sent = response.Headers.ETag?.Tag;
-                var etag = response.IsSuccessStatusCode ? sent : null;
-                var before = states.TryGetValue(url, out var previous) ? previous.Version : 0;
+                var etag = response.IsSuccessStatusCode ? response.Headers.ETag?.Tag : null;
                 var state = states.AddOrUpdate(
                     url,
                     _ => new State(etag, 1),
                     (_, old) => etag != null && etag == old.ETag ? old : new State(etag, old.Version + 1));
                 thumbnail.Large = Versioned(url, state.Version);
-
-                var outcome = before == 0 ? "first check" : state.Version == before ? "same, kept" : "changed, new version";
-                log($"{url} status={(int)response.StatusCode} etag={sent ?? "none"} version={state.Version} ({outcome})");
             }
-            catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
+            catch (Exception) when (!cancellationToken.IsCancellationRequested)
             {
                 // A failed or timed-out check keeps the version the stream had before.
                 if (states.TryGetValue(url, out var state)) thumbnail.Large = Versioned(url, state.Version);
-
-                log($"{url} check failed ({exception.GetType().Name}: {exception.Message}), version kept");
             }
         }
 
