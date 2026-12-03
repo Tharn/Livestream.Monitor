@@ -38,7 +38,11 @@ namespace Livestream.Monitor.WPF.Core.UI
             window.SetValue(View.IsGeneratedProperty, true);
             if (window is ShellView) HiddenWindowRestore.Attach(window);
             bool isOutputWindow = view is MessageBoxView;
-            inferOwnerOf = isOutputWindow ? Application.Current.MainWindow : InferOwnerOf(window);
+            // Notifications stay free-standing: an owned window raises its owner, so every popup would bring the
+            // main window to the front, and owned windows also hide when the main window minimizes.
+            inferOwnerOf = view is NotificationView ? null
+                         : isOutputWindow ? Application.Current.MainWindow
+                         : InferOwnerOf(window);
             if (inferOwnerOf != null)
             {
                 window.WindowStartupLocation = WindowStartupLocation.CenterOwner;

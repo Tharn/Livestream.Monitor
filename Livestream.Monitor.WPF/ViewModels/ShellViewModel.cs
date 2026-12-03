@@ -12,7 +12,6 @@ using Livestream.Monitor.Model;
 using Livestream.Monitor.Model.Monitoring;
 using Livestream.Monitor.WPF.Core;
 using Livestream.Monitor.WPF.Core.UI;
-using Livestream.Monitor.WPF.Views;
 using MahApps.Metro.Controls;
 using MahApps.Metro.Controls.Dialogs;
 using Application = System.Windows.Application;
@@ -204,14 +203,6 @@ namespace Livestream.Monitor.WPF.ViewModels
         private void WindowMinimized()
         {
             Application.Current.MainWindow.Hide();
-
-            // Prevent minimizing notification windows
-            // I just don't want notifications to minimize in the first place but can't find any other way to do this...
-            foreach (var window in Application.Current.Windows)
-            {
-                var notificationWindow = window as NotificationView;
-                notificationWindow?.Show();
-            }
 
             var showMinimizeNotification = firstMinimize && !settingsHandler.Settings.DisableMinimizeToTrayNotification;
             firstMinimize = false; // only show the notification max one time
