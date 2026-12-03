@@ -122,23 +122,6 @@ public class SettingsShould
         });
     }
 
-    [Fact]
-    public void MoveWindowLocationSavedByEarlierVersions()
-    {
-        InTemporaryDirectory(() =>
-        {
-            var path = Path.Combine("LocalData", WindowLocationFile.FileName);
-            var location = new WindowLocation(X: -1200, Y: 160);
-            WindowLocationFile.Save(WindowLocationFile.FileName, location);
-
-            LegacyDataFile.Move(WindowLocationFile.FileName, path);
-
-            Assert.False(File.Exists(WindowLocationFile.FileName));
-            Assert.True(WindowLocationFile.TryLoad(path, out var moved));
-            Assert.Equal(location, moved);
-        });
-    }
-
     [Theory]
     [InlineData("/* retained preferences */", "")]
     [InlineData("", ",")]

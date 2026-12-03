@@ -56,14 +56,6 @@ namespace Livestream.Monitor.WPF
             using var instance = SingleInstance.Claim(Unique, () => dispatcher.BeginInvoke(ShowWindows));
             if (instance == null) return;
 
-            // Only the launch that holds the instance moves the legacy files. A launch that hands off to a running older version
-            // leaves the files to that version.
-            if (localDataDirectory.Length > 0)
-            {
-                LegacyDataFile.Move(WindowLocationFile.FileName, WindowLocationPath);
-                LegacyDataFile.Move(CacheHandler.CacheFileName, CachePath);
-            }
-
             // Start querying channels while WPF loads resources and the first view.
             ExternalAPIs.HttpClientExtensions.PreconnectProviderApis();
             CreateServices();

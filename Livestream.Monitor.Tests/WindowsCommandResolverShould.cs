@@ -12,27 +12,17 @@ namespace Livestream.Monitor.Tests
         private static string CmdFullPath => Path.Combine(Environment.SystemDirectory, "cmd.exe");
 
         [Theory]
-        [InlineData(false, false)]
-        [InlineData(false, true)]
-        [InlineData(true, false)]
-        [InlineData(true, true)]
-        public void Resolve_ExecutableInApplicationOrCurrentDirectory(bool inApplicationDirectory, bool includeExtension)
+        [InlineData(false)]
+        [InlineData(true)]
+        public void Resolve_ExecutableInApplicationDirectory(bool includeExtension)
         {
             var commandName = "livestream-monitor-test-" + Guid.NewGuid().ToString("N");
-            var originalDirectory = Environment.CurrentDirectory;
-            var currentDirectory = Path.Combine(Path.GetTempPath(), commandName);
-            var currentPath = Path.Combine(currentDirectory, commandName + ".exe");
-            var expectedPath = inApplicationDirectory
-                ? Path.Combine(AppDomain.CurrentDomain.BaseDirectory, commandName + ".exe")
-                : currentPath;
+            var expectedPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, commandName + ".exe");
             var input = includeExtension ? commandName + ".exe" : commandName;
-            Directory.CreateDirectory(currentDirectory);
 
             try
             {
-                Environment.CurrentDirectory = currentDirectory;
-                File.Copy(CmdFullPath, currentPath);
-                if (inApplicationDirectory) File.Copy(CmdFullPath, expectedPath);
+                File.Copy(CmdFullPath, expectedPath);
 
                 var resolved = WindowsCommandResolver.TryResolveExecutable(input, out var resolvedPath);
 
@@ -41,8 +31,32 @@ namespace Livestream.Monitor.Tests
             }
             finally
             {
+                File.Delete(expectedPath);
+            }
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void NotResolve_BareCommandFromWorkingDirectory(bool includeExtension)
+        {
+            var commandName = "livestream-monitor-test-" + Guid.NewGuid().ToString("N");
+            var originalDirectory = Environment.CurrentDirectory;
+            var currentDirectory = Path.Combine(Path.GetTempPath(), commandName);
+            var currentPath = Path.Combine(currentDirectory, commandName + ".exe");
+            var input = includeExtension ? commandName + ".exe" : commandName;
+            Directory.CreateDirectory(currentDirectory);
+
+            try
+            {
+                Environment.CurrentDirectory = currentDirectory;
+                File.Copy(CmdFullPath, currentPath);
+
+                Assert.False(WindowsCommandResolver.TryResolveExecutable(input, out _));
+            }
+            finally
+            {
                 Environment.CurrentDirectory = originalDirectory;
-                if (inApplicationDirectory) File.Delete(expectedPath);
                 File.Delete(currentPath);
                 Directory.Delete(currentDirectory);
             }

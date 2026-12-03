@@ -18,7 +18,7 @@ public static class WindowsCommandResolver
         if (LooksLikePath(candidateText)) return TryResolvePathCandidate(candidateText, out resolvedPath);
 
         return TryResolveFromRegistry(ref resolvedPath, candidateText) ||
-               TryResolveFromLocalDirectories(candidateText, out resolvedPath) ||
+               TryResolveFromApplicationDirectory(candidateText, out resolvedPath) ||
                TryResolveFromSearchPath(candidateText, out resolvedPath);
     }
 
@@ -69,13 +69,11 @@ public static class WindowsCommandResolver
         return false;
     }
 
-    private static bool TryResolveFromLocalDirectories(string fileName, out string resolvedPath)
+    // The working directory is the data folder, not a place for programs, so only the program folder is searched.
+    private static bool TryResolveFromApplicationDirectory(string fileName, out string resolvedPath)
     {
         var applicationPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, fileName);
-        if (TryResolvePathCandidate(applicationPath, out resolvedPath)) return true;
-
-        var currentPath = Path.Combine(Environment.CurrentDirectory, fileName);
-        return TryResolvePathCandidate(currentPath, out resolvedPath);
+        return TryResolvePathCandidate(applicationPath, out resolvedPath);
     }
 
     private static bool TryResolveFromSearchPath(string fileName, out string resolvedPath)
