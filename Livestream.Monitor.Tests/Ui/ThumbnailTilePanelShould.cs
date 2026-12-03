@@ -13,7 +13,7 @@ public class ThumbnailTilePanelShould
     [Fact]
     public Task ArrangeTilesInSixColumnsWithSpacingAndAspectRatio() => StaThread.Run(() =>
     {
-        var panel = new ThumbnailTilePanel { Columns = 6, Spacing = 6, AspectRatio = 16d / 9d };
+        var panel = new ThumbnailTilePanel { Columns = 6, Rows = 4, Spacing = 6, AspectRatio = 16d / 9d };
         for (var i = 0; i < 24; i++)
             panel.Children.Add(new Border());
 
@@ -51,11 +51,53 @@ public class ThumbnailTilePanelShould
         panel.Children.Add(new Border());
 
         // 1210 / 6 rounds down to 201 per cell, leaving 4 pixels: 2 on each side.
-        var size = new Size(1210, 500);
+        var size = new Size(1210, 1000);
         panel.Measure(size);
         panel.Arrange(new Rect(size));
 
         Assert.Equal(2 + 3, VisualTreeHelper.GetOffset(panel.Children[0]).X);
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task ShrinkTilesSoAllRowsFitTheHeight() => StaThread.Run(() =>
+    {
+        var panel = new ThumbnailTilePanel { Columns = 6, Rows = 5, Spacing = 6, AspectRatio = 16d / 9d };
+        for (var i = 0; i < 30; i++)
+            panel.Children.Add(new Border());
+
+        // The width allows 320-pixel cells, but 5 rows in 600 pixels allow only 120 per row: at most 114 high, so
+        // floor(114 * 16 / 9) = 202 wide and floor(202 * 9 / 16) = 113 high. Cells are 208 wide, the grid 1248, centered.
+        var size = new Size(1920, 600);
+        panel.Measure(size);
+        panel.Arrange(new Rect(size));
+
+        var first = (UIElement)panel.Children[0];
+        var last = (UIElement)panel.Children[29];
+        Assert.Equal(202, first.RenderSize.Width);
+        Assert.Equal(113, first.RenderSize.Height);
+        Assert.Equal(new Vector((1920 - 6 * 208) / 2 + 3, 3), VisualTreeHelper.GetOffset(first));
+        Assert.True(VisualTreeHelper.GetOffset(last).Y + last.RenderSize.Height <= 600);
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task KeepTheTileSizeOnAPartFilledPage() => StaThread.Run(() =>
+    {
+        var full = new ThumbnailTilePanel();
+        var partial = new ThumbnailTilePanel();
+        for (var i = 0; i < 30; i++)
+            full.Children.Add(new Border());
+        partial.Children.Add(new Border());
+
+        var size = new Size(1500, 700);
+        foreach (var panel in new[] { full, partial })
+        {
+            panel.Measure(size);
+            panel.Arrange(new Rect(size));
+        }
+
+        Assert.Equal(((UIElement)full.Children[0]).RenderSize, ((UIElement)partial.Children[0]).RenderSize);
         return Task.CompletedTask;
     });
 }

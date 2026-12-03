@@ -107,22 +107,9 @@ public class VodListViewModelShould
     }
 
     [Fact]
-    public void OfferPageSizesThatFillWholeRowsOfTheThumbnailGrid()
+    public async Task RequestOneFullGridOfVodsPerPage()
     {
-        var streams = Substitute.For<IMonitorStreamsModel>();
-        streams.Livestreams.Returns(new ObservableList<LivestreamModel>());
-        var launcher = new StreamLauncher(Substitute.For<ISettingsHandler>(), Substitute.For<IWindowManager>());
-
-        var viewModel = new VodListViewModel(launcher, streams, Substitute.For<IApiClientFactory>());
-
-        Assert.Equal(new[] { 24, 48 }, viewModel.PageSizeOptions);
-        Assert.Equal(24, viewModel.ItemsPerPage);
-    }
-
-    [Fact]
-    public async Task ReloadVodsFromTheFirstPageWhenThePageSizeChanges()
-    {
-        const int PageSize = 48;
+        const int PageSize = 30;
         var provider = Substitute.For<IApiClient>();
         var vods = Enumerable.Range(0, PageSize).Select(i => new VodDetails { Title = $"VOD {i}" }).ToArray();
         provider.GetVods(Arg.Any<VodQuery>()).Returns(vods);
@@ -133,12 +120,10 @@ public class VodListViewModelShould
         var viewModel = new VodListViewModel(launcher, streams, Substitute.For<IApiClientFactory>());
         await ((IActivate)viewModel).ActivateAsync(CancellationToken.None);
         viewModel.SelectedApiClient = provider;
+
         viewModel.StreamDisplayName = "channel";
-        viewModel.Page = 2;
 
-        viewModel.ItemsPerPage = PageSize;
-
-        Assert.Equal(1, viewModel.Page);
+        Assert.Equal(PageSize, viewModel.ItemsPerPage);
         await provider.Received(1).GetVods(Arg.Is<VodQuery>(query => query.Skip == 0 && query.Take == PageSize));
         Assert.Equal(PageSize, viewModel.Items.Count);
         Assert.True(viewModel.CanNext);

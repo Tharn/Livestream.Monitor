@@ -13,10 +13,10 @@ The UI layout was influenced by [Skadi](https://github.com/s1mpl3x/skadi) which 
 This branch backports the app to .NET Framework 4.8. It is based on the last upstream commit with the WPF interface, plus later upstream fixes to the shared code. It does not include the Direct2D interface or the self-updater, and it does not check for new versions.
 
 ## Unique 2.31 Features
-- VOD browser and Top Streams show thumbnail tiles: six per row, 16:9, sized to the window width. Text sits on dark fades at the top and bottom of the picture. A 2-pixel accent-colored frame marks the tile under the mouse or with its right-click menu open.
+- VOD browser and Top Streams show thumbnail tiles: 16:9. Text sits on dark fades at the top and bottom of the picture. A 2-pixel accent-colored frame marks the tile under the mouse or with its right-click menu open.
 - VOD tiles: date (Windows short date format, local time) at top left, length at top right, title at the bottom.
-- Top Streams tiles: channel name at top left, viewer count and language flag at top right, stream title and game at the bottom. Followed channels keep a frame in the darker accent shade.
-- Both pages show 24 or 48 tiles per page (four or eight full rows). Hover preview popups removed from both.
+- Top Streams tiles: channel name at top left, viewer count and language flag at top right, stream title and game at the bottom. Followed channels keep a gray frame.
+- Both pages show a fixed grid of 30 tiles (six by five), sized to fit the window in both directions, so a page never scrolls. The items-per-page box is gone. Hover preview popups removed from both.
 
 ## Unique 2.30 Features
 - Windows snapping and tiling work: maximize button, title bar double-click, edge drag, `Win` + arrows.

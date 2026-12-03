@@ -35,75 +35,68 @@
                       IsEnabled="{Binding HasItems, RelativeSource={RelativeSource Self}}" />
         </StackPanel>
 
-        <!-- Vod list. The vertical scrollbar stays visible: with an automatic scrollbar, the tiles would shrink when it
-             appears, which can make them fit again and hide it, over and over. -->
-        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Visible">
-            <ItemsControl x:Name="Items">
-                <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate>
-                        <ui:ThumbnailTilePanel IsItemsHost="True" Columns="6" Spacing="6" />
-                    </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate DataType="model:VodDetails">
-                        <Button Style="{StaticResource ThumbnailTile}" AutomationProperties.Name="{Binding Title}"
-                                cal:Message.Attach="[Click] = [OpenVod($dataContext)]">
-                            <Button.ContextMenu>
-                                <ContextMenu Style="{StaticResource CompactContextMenuWithoutCheckmarkColumnStyle}"
-                                             cal:Action.TargetWithoutContext="{Binding Source={x:Reference Items}, Path=DataContext}">
-                                    <MenuItem Header="Copy VOD URL" cal:Message.Attach="[Click] = [CopyVodUrl($dataContext)]" />
-                                    <MenuItem Header="Open in Browser" cal:Message.Attach="[Click] = [OpenVodInBrowser($dataContext)]" />
-                                </ContextMenu>
-                            </Button.ContextMenu>
-                            <Grid>
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="*" />
-                                    <RowDefinition Height="Auto" />
-                                </Grid.RowDefinitions>
+        <!-- Vod list: a fixed grid of six by five tiles sized to fit the window, so a page never scrolls. -->
+        <ItemsControl Grid.Row="1" x:Name="Items">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <ui:ThumbnailTilePanel IsItemsHost="True" Columns="6" Rows="5" Spacing="6" />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="model:VodDetails">
+                    <Button Style="{StaticResource ThumbnailTile}" AutomationProperties.Name="{Binding Title}"
+                            cal:Message.Attach="[Click] = [OpenVod($dataContext)]">
+                        <Button.ContextMenu>
+                            <ContextMenu Style="{StaticResource CompactContextMenuWithoutCheckmarkColumnStyle}"
+                                         cal:Action.TargetWithoutContext="{Binding Source={x:Reference Items}, Path=DataContext}">
+                                <MenuItem Header="Copy VOD URL" cal:Message.Attach="[Click] = [CopyVodUrl($dataContext)]" />
+                                <MenuItem Header="Open in Browser" cal:Message.Attach="[Click] = [OpenVodInBrowser($dataContext)]" />
+                            </ContextMenu>
+                        </Button.ContextMenu>
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
 
-                                <!-- UniformToFill crops YouTube's 4:3 pictures (black bars) to the 16:9 tile. -->
-                                <Image Grid.Row="0" Grid.RowSpan="3" Source="{Binding PreviewImage, IsAsync=True}" Stretch="UniformToFill"
-                                       HorizontalAlignment="Center" VerticalAlignment="Center"
-                                       RenderOptions.BitmapScalingMode="HighQuality" />
+                            <!-- UniformToFill crops YouTube's 4:3 pictures (black bars) to the 16:9 tile. -->
+                            <Image Grid.Row="0" Grid.RowSpan="3" Source="{Binding PreviewImage, IsAsync=True}" Stretch="UniformToFill"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"
+                                   RenderOptions.BitmapScalingMode="HighQuality" />
 
-                                <Border Grid.Row="0" Padding="6,4,6,16" IsHitTestVisible="False" Background="{StaticResource ThumbnailTopFade}">
-                                    <Grid>
-                                        <ContentControl Style="{StaticResource ThumbnailText}"
-                                                        HorizontalAlignment="Left" VerticalAlignment="Top"
-                                                        Content="{Binding RecordedAt, Converter={StaticResource LocalShortDateConverter}}" />
-                                        <ContentControl HorizontalAlignment="Right" VerticalAlignment="Top">
-                                            <ContentControl.Style>
-                                                <Style TargetType="ContentControl" BasedOn="{StaticResource ThumbnailText}">
-                                                    <Setter Property="Content" Value="{Binding Length, Converter={StaticResource TotalHoursTimespanConverter}}" />
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding IsUpcoming}" Value="True">
-                                                            <Setter Property="Content" Value="Upcoming" />
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </ContentControl.Style>
-                                        </ContentControl>
-                                    </Grid>
-                                </Border>
+                            <Border Grid.Row="0" Padding="6,4,6,16" IsHitTestVisible="False" Background="{StaticResource ThumbnailTopFade}">
+                                <Grid>
+                                    <ContentControl Style="{StaticResource ThumbnailText}"
+                                                    HorizontalAlignment="Left" VerticalAlignment="Top"
+                                                    Content="{Binding RecordedAt, Converter={StaticResource LocalShortDateConverter}}" />
+                                    <ContentControl HorizontalAlignment="Right" VerticalAlignment="Top">
+                                        <ContentControl.Style>
+                                            <Style TargetType="ContentControl" BasedOn="{StaticResource ThumbnailText}">
+                                                <Setter Property="Content" Value="{Binding Length, Converter={StaticResource TotalHoursTimespanConverter}}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsUpcoming}" Value="True">
+                                                        <Setter Property="Content" Value="Upcoming" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </ContentControl.Style>
+                                    </ContentControl>
+                                </Grid>
+                            </Border>
 
-                                <Border Grid.Row="2" Padding="6,16,6,4" IsHitTestVisible="False" Background="{StaticResource ThumbnailBottomFade}">
-                                    <ContentControl Style="{StaticResource ThumbnailTitle}" Content="{Binding Title}" />
-                                </Border>
-                            </Grid>
-                        </Button>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
-        </ScrollViewer>
+                            <Border Grid.Row="2" Padding="6,16,6,4" IsHitTestVisible="False" Background="{StaticResource ThumbnailBottomFade}">
+                                <ContentControl Style="{StaticResource ThumbnailTitle}" Content="{Binding Title}" />
+                            </Border>
+                        </Grid>
+                    </Button>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
 
         <!-- Footer -->
         <TextBlock Grid.Row="2" Text="Click a tile to play. Right click for URL options." HorizontalAlignment="Left" Margin="10" />
         <StackPanel Grid.Row="2" Orientation="Horizontal" VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="5">
-            <TextBlock Text="Items:" VerticalAlignment="Center" Margin="5" />
-            <ComboBox ItemsSource="{Binding PageSizeOptions}" SelectedItem="{Binding ItemsPerPage, Mode=TwoWay}"
-                      IsEnabled="{Binding LoadingItems, Converter={StaticResource InvertedBoolenConverter}}" MinWidth="54" Margin="0,0,5,0"
-                      AutomationProperties.AutomationId="PageSize" AutomationProperties.Name="Items per page" />
             <Button x:Name="Previous" Content="{StaticResource BackButtonText}" Padding="10,0" />
             <TextBlock Text="{Binding Page, StringFormat={}Page {0}}" Margin="5" />
             <Button x:Name="Next" Content="{StaticResource NextButtonText}" Padding="10,0" />

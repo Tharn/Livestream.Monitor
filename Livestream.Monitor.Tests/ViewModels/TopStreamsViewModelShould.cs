@@ -86,9 +86,9 @@ public class TopStreamsViewModelShould
     }
 
     [Fact]
-    public async Task ReloadTopStreamsFromTheFirstPageWhenThePageSizeChanges()
+    public async Task RequestOneFullGridOfTopStreamsPerPage()
     {
-        const int PageSize = 48;
+        const int PageSize = 30;
         var provider = Substitute.For<IApiClient>();
         provider.IsAuthorized.Returns(true);
         var results = Enumerable.Range(0, PageSize).Select(i => new LivestreamModel($"stream-{i}", new ChannelIdentifier(provider, $"channel-{i}")));
@@ -97,12 +97,10 @@ public class TopStreamsViewModelShould
         var streams = Substitute.For<IMonitorStreamsModel>();
         streams.Livestreams.Returns(new ObservableList<LivestreamModel>());
         var viewModel = Create(provider, streams);
+
         await ((IActivate)viewModel).ActivateAsync(CancellationToken.None);
-        viewModel.Page = 2;
 
-        viewModel.ItemsPerPage = PageSize;
-
-        Assert.Equal(1, viewModel.Page);
+        Assert.Equal(PageSize, viewModel.ItemsPerPage);
         await provider.Received(1).GetTopStreams(Arg.Is<TopStreamQuery>(query => query.Skip == 0 && query.Take == PageSize));
         Assert.Equal(PageSize, viewModel.Items.Count);
         Assert.True(viewModel.CanNext);

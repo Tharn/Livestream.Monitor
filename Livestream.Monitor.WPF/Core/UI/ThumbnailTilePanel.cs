@@ -5,8 +5,10 @@ using System.Windows.Controls;
 namespace Livestream.Monitor.WPF.Core.UI;
 
 /// <summary>
-/// Lays out tiles in a fixed number of columns. Each tile keeps the given aspect ratio and is surrounded by half of
-/// <see cref="Spacing"/> on every side, so neighboring tiles are <see cref="Spacing"/> apart.
+/// Lays out tiles in a fixed grid of <see cref="Columns"/> by <see cref="Rows"/>. Each tile keeps the given aspect ratio
+/// and is surrounded by half of <see cref="Spacing"/> on every side, so neighboring tiles are <see cref="Spacing"/> apart.
+/// The tiles are as large as possible while the whole grid fits both the available width and height. The grid is
+/// centered horizontally. Its size does not depend on the number of tiles, so a part-filled page keeps the same tiles.
 /// </summary>
 public sealed class ThumbnailTilePanel : Panel
 {
@@ -17,6 +19,13 @@ public sealed class ThumbnailTilePanel : Panel
         typeof(int),
         typeof(ThumbnailTilePanel),
         new FrameworkPropertyMetadata(6, FrameworkPropertyMetadataOptions.AffectsMeasure),
+        value => (int)value >= 1);
+
+    public static readonly DependencyProperty RowsProperty = DependencyProperty.Register(
+        nameof(Rows),
+        typeof(int),
+        typeof(ThumbnailTilePanel),
+        new FrameworkPropertyMetadata(5, FrameworkPropertyMetadataOptions.AffectsMeasure),
         value => (int)value >= 1);
 
     public static readonly DependencyProperty SpacingProperty = DependencyProperty.Register(
@@ -42,6 +51,13 @@ public sealed class ThumbnailTilePanel : Panel
         set => SetValue(ColumnsProperty, value);
     }
 
+    /// <summary>Rows the grid must fit into the available height. Tiles beyond Columns x Rows go below it.</summary>
+    public int Rows
+    {
+        get => (int)GetValue(RowsProperty);
+        set => SetValue(RowsProperty, value);
+    }
+
     public double Spacing
     {
         get => (double)GetValue(SpacingProperty);
@@ -63,7 +79,17 @@ public sealed class ThumbnailTilePanel : Panel
 
         cellWidth = double.IsInfinity(availableSize.Width)
             ? FallbackCellWidth
-            : Math.Max(spacing + 1, Math.Floor(availableSize.Width / columns));
+            : Math.Floor(availableSize.Width / columns);
+
+        if (!double.IsInfinity(availableSize.Height))
+        {
+            // Widest tile whose row still fits: (tile height + spacing) * Rows <= available height.
+            var fittingTileHeight = Math.Floor(availableSize.Height / Rows) - spacing;
+            var fittingCellWidth = Math.Floor(fittingTileHeight * AspectRatio) + spacing;
+            cellWidth = Math.Min(cellWidth, fittingCellWidth);
+        }
+
+        cellWidth = Math.Max(spacing + 1, cellWidth);
         var tileWidth = cellWidth - spacing;
         var tileHeight = Math.Floor(tileWidth / AspectRatio);
         cellHeight = tileHeight + spacing;
@@ -72,7 +98,7 @@ public sealed class ThumbnailTilePanel : Panel
         for (var i = 0; i < children.Count; i++)
             children[i].Measure(tileSize);
 
-        var rows = (children.Count + columns - 1) / columns;
+        var rows = Math.Max(Rows, (children.Count + columns - 1) / columns);
         var width = double.IsInfinity(availableSize.Width) ? columns * cellWidth : availableSize.Width;
         return new Size(width, rows * cellHeight);
     }
