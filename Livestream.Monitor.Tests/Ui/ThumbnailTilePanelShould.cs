@@ -45,6 +45,32 @@ public class ThumbnailTilePanelShould
     });
 
     [Fact]
+    public Task RelayoutWhenTheGridSizeChanges() => StaThread.Run(() =>
+    {
+        var panel = new ThumbnailTilePanel { Columns = 6, Rows = 5, Spacing = 6, AspectRatio = 16d / 9d };
+        for (var i = 0; i < 12; i++)
+            panel.Children.Add(new Border());
+        var size = new Size(1206, 1000);
+        panel.Measure(size);
+        panel.Arrange(new Rect(size));
+
+        // Switched to 4x3, as the grid size box does: 1206 / 4 rounds down to 301 per cell, so each tile is 295 wide
+        // and floor(295 * 9 / 16) = 165 high. The 2 pixels left over center the grid, 1 on each side.
+        panel.Columns = 4;
+        panel.Rows = 3;
+        panel.Measure(size);
+        panel.Arrange(new Rect(size));
+
+        var first = (UIElement)panel.Children[0];
+        var last = (UIElement)panel.Children[11];
+        Assert.Equal(295, first.RenderSize.Width);
+        Assert.Equal(165, first.RenderSize.Height);
+        Assert.Equal(new Vector(1 + 3, 3), VisualTreeHelper.GetOffset(first));
+        Assert.Equal(new Vector(1 + 3 + 3 * 301, 3 + 2 * 171), VisualTreeHelper.GetOffset(last));
+        return Task.CompletedTask;
+    });
+
+    [Fact]
     public Task CenterTheGridWhenTheWidthDoesNotDivideEvenly() => StaThread.Run(() =>
     {
         var panel = new ThumbnailTilePanel();

@@ -8,6 +8,7 @@ using System.Windows;
 using Caliburn.Micro;
 using ExternalAPIs;
 using Livestream.Monitor.Core;
+using Livestream.Monitor.Core.Settings;
 using Livestream.Monitor.Core.UI;
 using Livestream.Monitor.Model;
 using Livestream.Monitor.Model.ApiClients;
@@ -40,7 +41,9 @@ namespace Livestream.Monitor.WPF.ViewModels
         public VodListViewModel(
             StreamLauncher streamLauncher,
             IMonitorStreamsModel monitorStreamsModel,
-            IApiClientFactory apiClientFactory)
+            IApiClientFactory apiClientFactory,
+            ISettingsHandler settingsHandler)
+            : base(settingsHandler)
         {
             this.streamLauncher = streamLauncher ?? throw new ArgumentNullException(nameof(streamLauncher));
             this.monitorStreamsModel = monitorStreamsModel ?? throw new ArgumentNullException(nameof(monitorStreamsModel));

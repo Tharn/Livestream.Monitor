@@ -61,6 +61,7 @@ namespace Livestream.Monitor.WPF.ViewModels
             StreamLauncher streamLauncher,
             INavigationService navigationService,
             IApiClientFactory apiClientFactory)
+            : base(settingsHandler)
         {
             this.monitorStreamsModel = monitorStreamsModel ?? throw new ArgumentNullException(nameof(monitorStreamsModel));
             this.settingsHandler = settingsHandler ?? throw new ArgumentNullException(nameof(settingsHandler));

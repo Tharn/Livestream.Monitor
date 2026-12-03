@@ -53,11 +53,11 @@
             <Button x:Name="RefreshItems" Content="{StaticResource RefreshButtonText}" FontWeight="ExtraBold" Margin="2" ToolTip="Refresh Top Streams" />
         </StackPanel>
 
-        <!-- Content: a fixed grid of six by five tiles sized to fit the window, so a page never scrolls. -->
+        <!-- Content: a fixed grid (6x5, 5x4 or 4x3, chosen in the footer) of tiles sized to fit the window, so a page never scrolls. -->
         <ItemsControl Grid.Row="1" x:Name="Items">
             <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
-                    <ui:ThumbnailTilePanel IsItemsHost="True" Columns="6" Rows="5" Spacing="6" />
+                    <ui:ThumbnailTilePanel IsItemsHost="True" Columns="{Binding Columns}" Rows="{Binding Rows}" Spacing="6" />
                 </ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
@@ -130,6 +130,11 @@
         <!-- Footer -->
         <TextBlock Grid.Row="2" Text="Click a tile to watch. Right click to follow or unfollow." HorizontalAlignment="Left" Margin="10" />
         <StackPanel Grid.Row="2" Orientation="Horizontal" VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="5">
+            <TextBlock Text="Grid:" VerticalAlignment="Center" Margin="5" />
+            <ComboBox ItemsSource="{Binding GridSizeOptions}" SelectedValuePath="Size" DisplayMemberPath="Label"
+                      SelectedValue="{Binding GridSize, Mode=TwoWay}"
+                      IsEnabled="{Binding LoadingItems, Converter={StaticResource InvertedBoolenConverter}}" MinWidth="54" Margin="0,0,5,0"
+                      AutomationProperties.AutomationId="GridSize" AutomationProperties.Name="Grid size" />
             <Button x:Name="Previous" Content="{StaticResource BackButtonText}" Padding="10,0" />
             <TextBlock Text="{Binding Page, StringFormat={}Page {0}}" Margin="5" />
             <Button x:Name="Next" Content="{StaticResource NextButtonText}" Padding="10,0" />

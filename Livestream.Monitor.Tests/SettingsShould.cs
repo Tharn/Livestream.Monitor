@@ -81,6 +81,17 @@ public class SettingsShould
     }
 
     [Fact]
+    public void SaveTheThumbnailGridSizeByName()
+    {
+        Assert.Equal(ThumbnailGridSize.Grid6x5, JsonSerializer.Deserialize<Settings>("{}", JsonDefaults.Options).ThumbnailGridSize);
+
+        var json = JsonSerializer.Serialize(new Settings { ThumbnailGridSize = ThumbnailGridSize.Grid4x3 }, JsonDefaults.IndentedOptions);
+
+        Assert.Contains("\"Grid4x3\"", json);
+        Assert.Equal(ThumbnailGridSize.Grid4x3, JsonSerializer.Deserialize<Settings>(json, JsonDefaults.Options).ThumbnailGridSize);
+    }
+
+    [Fact]
     public void PersistMainWindowLocationAlongsideSettings()
     {
         InTemporaryDirectory(() =>

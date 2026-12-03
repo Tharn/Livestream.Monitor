@@ -42,7 +42,7 @@ public class VodListViewModelShould
         var launcher = new StreamLauncher(settings, windows);
         var streams = Substitute.For<IMonitorStreamsModel>();
         streams.Livestreams.Returns(new ObservableList<LivestreamModel>());
-        var viewModel = new VodListViewModel(launcher, streams, Substitute.For<IApiClientFactory>());
+        var viewModel = new VodListViewModel(launcher, streams, Substitute.For<IApiClientFactory>(), settings);
         var twitch = Substitute.For<IApiClient>();
         twitch.ApiName.Returns(TwitchApiClient.API_NAME);
         var youtube = Substitute.For<IApiClient>();
@@ -78,7 +78,7 @@ public class VodListViewModelShould
         var settings = Substitute.For<ISettingsHandler>();
         settings.Settings.Returns(new Settings());
         var launcher = new StreamLauncher(settings, Substitute.For<IWindowManager>());
-        var viewModel = new VodListViewModel(launcher, streams, factory);
+        var viewModel = new VodListViewModel(launcher, streams, factory, settings);
 
         // The query runs from an async void page change, so what it throws reaches the synchronization context, where
         // WPF's dispatcher would crash the application.
@@ -117,7 +117,7 @@ public class VodListViewModelShould
         streams.Livestreams.Returns(new ObservableList<LivestreamModel>());
         var settings = Substitute.For<ISettingsHandler>();
         var launcher = new StreamLauncher(settings, Substitute.For<IWindowManager>());
-        var viewModel = new VodListViewModel(launcher, streams, Substitute.For<IApiClientFactory>());
+        var viewModel = new VodListViewModel(launcher, streams, Substitute.For<IApiClientFactory>(), settings);
         await ((IActivate)viewModel).ActivateAsync(CancellationToken.None);
         viewModel.SelectedApiClient = provider;
 
@@ -134,6 +134,37 @@ public class VodListViewModelShould
     }
 
     [Fact]
+    public async Task KeepTheFirstShownVodWhenTheGridSizeChanges()
+    {
+        var provider = Substitute.For<IApiClient>();
+        provider.GetVods(Arg.Any<VodQuery>()).Returns(new[] { new VodDetails { Title = "VOD" } });
+        var streams = Substitute.For<IMonitorStreamsModel>();
+        streams.Livestreams.Returns(new ObservableList<LivestreamModel>());
+        var configuration = new Settings();
+        var settings = Substitute.For<ISettingsHandler>();
+        settings.Settings.Returns(configuration);
+        var launcher = new StreamLauncher(settings, Substitute.For<IWindowManager>());
+        var viewModel = new VodListViewModel(launcher, streams, Substitute.For<IApiClientFactory>(), settings);
+        await ((IActivate)viewModel).ActivateAsync(CancellationToken.None);
+        viewModel.SelectedApiClient = provider;
+        viewModel.StreamDisplayName = "channel";
+        viewModel.Page = 3; // 6x5: VODs 60 to 89
+
+        viewModel.GridSize = ThumbnailGridSize.Grid4x3;
+
+        Assert.Equal(ThumbnailGridSize.Grid4x3, configuration.ThumbnailGridSize);
+        settings.Received(1).SaveSettings();
+        Assert.Equal((4, 3, 12), (viewModel.Columns, viewModel.Rows, viewModel.ItemsPerPage));
+        Assert.Equal(6, viewModel.Page);
+        await provider.Received(1).GetVods(Arg.Is<VodQuery>(query => query.Skip == 60 && query.Take == 12));
+
+        viewModel.GridSize = ThumbnailGridSize.Grid5x4;
+
+        Assert.Equal(4, viewModel.Page);
+        await provider.Received(1).GetVods(Arg.Is<VodQuery>(query => query.Skip == 60 && query.Take == 20));
+    }
+
+    [Fact]
     public async Task DiscardVodResultsAfterChangingOrClearingTheChannel()
     {
         var provider = Substitute.For<IApiClient>();
@@ -147,7 +178,7 @@ public class VodListViewModelShould
         var settings = Substitute.For<ISettingsHandler>();
         settings.Settings.Returns(new Settings());
         var launcher = new StreamLauncher(settings, Substitute.For<IWindowManager>());
-        var viewModel = new VodListViewModel(launcher, streams, Substitute.For<IApiClientFactory>());
+        var viewModel = new VodListViewModel(launcher, streams, Substitute.For<IApiClientFactory>(), settings);
         var context = new RecordingContext();
         var previous = SynchronizationContext.Current;
         SynchronizationContext.SetSynchronizationContext(context);
@@ -198,7 +229,7 @@ public class VodListViewModelShould
         var settings = Substitute.For<ISettingsHandler>();
         settings.Settings.Returns(new Settings());
         var launcher = new StreamLauncher(settings, Substitute.For<IWindowManager>());
-        var viewModel = new VodListViewModel(launcher, streams, Substitute.For<IApiClientFactory>());
+        var viewModel = new VodListViewModel(launcher, streams, Substitute.For<IApiClientFactory>(), settings);
         var changed = new List<string>();
         viewModel.PropertyChanged += (_, args) => changed.Add(args.PropertyName);
 

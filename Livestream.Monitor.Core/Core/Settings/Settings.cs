@@ -164,6 +164,14 @@ namespace Livestream.Monitor.Core.Settings
             set => Set(ref field, value);
         }
 
+        /// <summary>Thumbnail grid of the VOD browser and Top Streams, shared by both.</summary>
+        [DefaultValue(ThumbnailGridSize.Grid6x5)]
+        public ThumbnailGridSize ThumbnailGridSize
+        {
+            get;
+            set => Set(ref field, value);
+        } = ThumbnailGridSize.Grid6x5;
+
         public TwitchSettings Twitch
         {
             get;
