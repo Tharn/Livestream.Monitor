@@ -234,7 +234,6 @@ namespace Livestream.Monitor.WPF.ViewModels
 
         protected override async void OnViewLoaded(object view)
         {
-            MemoryTelemetry.Log("TopStreams opened"); // TEMPORARY memory diagnostics.
             if (Execute.InDesignMode) return;
 
             await LoadTopStreams();
@@ -314,9 +313,8 @@ namespace Livestream.Monitor.WPF.ViewModels
         }
 
         // Makes sure the items collection is populated with items for the current page
-        private async Task EnsureItems([System.Runtime.CompilerServices.CallerMemberName] string caller = null)
+        private async Task EnsureItems()
         {
-            MemoryTelemetry.Log($"TopStreams load ({caller}, active={IsActive})"); // TEMPORARY memory diagnostics.
             if (!IsActive) return;
 
             var generation = ++queryGeneration;
@@ -355,7 +353,6 @@ namespace Livestream.Monitor.WPF.ViewModels
 
                 hasNextPage = response.HasNextPage;
                 Items.AddRange(topStreamResults);
-                MemoryTelemetry.Log($"TopStreams loaded {topStreamResults.Count} ({caller})"); // TEMPORARY memory diagnostics.
             }
             catch (Exception ex)
             {
@@ -417,21 +414,6 @@ namespace Livestream.Monitor.WPF.ViewModels
 
             var names = games.Select(game => game.GameName).Where(name => !PossibleGameNames.Contains(name));
             PossibleGameNames.AddRange(names);
-        }
-
-        // TEMPORARY memory diagnostics.
-        protected override void OnViewAttached(object view, object context)
-        {
-            MemoryTelemetry.Track(this, "TopStreamsViewModel");
-            MemoryTelemetry.Track(view, "TopStreamsView");
-            base.OnViewAttached(view, context);
-        }
-
-        // TEMPORARY memory diagnostics.
-        protected override async Task OnDeactivateAsync(bool close, CancellationToken cancellationToken)
-        {
-            await base.OnDeactivateAsync(close, cancellationToken);
-            MemoryTelemetry.LogWithFullCollection("TopStreams closed");
         }
     }
 }

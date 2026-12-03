@@ -81,7 +81,6 @@ public static class ThumbnailImage
         public Loader(Image image)
         {
             this.image = image;
-            MemoryTelemetry.Track(image, "tileImages"); // TEMPORARY memory diagnostics.
             settleTimer = new DispatcherTimer(DispatcherPriority.Background, image.Dispatcher);
             settleTimer.Tick += (_, _) =>
             {
@@ -95,7 +94,6 @@ public static class ThumbnailImage
 
         public void UrlChanged()
         {
-            if (shown != null) MemoryTelemetry.Count("shownAddressChanges"); // TEMPORARY memory diagnostics.
             RequestPass();
         }
 
@@ -223,8 +221,6 @@ public static class ThumbnailImage
         bitmap.DecodePixelHeight = size.Height;
         bitmap.EndInit();
         bitmap.Freeze();
-        MemoryTelemetry.Track(bitmap, "decodedPictures"); // TEMPORARY memory diagnostics.
-        MemoryTelemetry.CountDecode(bitmap.PixelWidth, bitmap.PixelHeight);
         return bitmap;
     }
 }

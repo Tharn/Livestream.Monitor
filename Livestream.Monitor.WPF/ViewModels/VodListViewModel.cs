@@ -187,7 +187,6 @@ namespace Livestream.Monitor.WPF.ViewModels
 
         protected override async Task OnActivateAsync(CancellationToken cancellationToken)
         {
-            MemoryTelemetry.Log("VOD opened"); // TEMPORARY memory diagnostics.
             // set twitch as the default platform
             if (SelectedApiClient == null)
                 SelectedApiClient = apiClientFactory.Get<TwitchApiClient>();
@@ -247,21 +246,6 @@ namespace Livestream.Monitor.WPF.ViewModels
             }
 
             bool IsCurrent() => IsActive && generation == queryGeneration;
-        }
-
-        // TEMPORARY memory diagnostics.
-        protected override void OnViewAttached(object view, object context)
-        {
-            MemoryTelemetry.Track(this, "VodListViewModel");
-            MemoryTelemetry.Track(view, "VodListView");
-            base.OnViewAttached(view, context);
-        }
-
-        // TEMPORARY memory diagnostics.
-        protected override async Task OnDeactivateAsync(bool close, CancellationToken cancellationToken)
-        {
-            await base.OnDeactivateAsync(close, cancellationToken);
-            MemoryTelemetry.LogWithFullCollection("VOD closed");
         }
     }
 }

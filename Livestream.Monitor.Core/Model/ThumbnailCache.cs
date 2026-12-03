@@ -40,11 +40,6 @@ namespace Livestream.Monitor.Model
             get { lock (gate) return totalBytes; }
         }
 
-        public int Count
-        {
-            get { lock (gate) return entries.Count; }
-        }
-
         public bool Contains(string url)
         {
             lock (gate) return url != null && entries.ContainsKey(url);
