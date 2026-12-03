@@ -262,9 +262,10 @@ namespace Livestream.Monitor.WPF.ViewModels
         /// <summary>Reloads the shown page without clearing it first, keeping the old tiles if the load fails.</summary>
         internal async Task AutoRefresh()
         {
-            // A load in progress restarts the timer when it ends; an authorization would interrupt the user.
+            // A load in progress restarts the timer when it ends; an authorization would interrupt the user, and a
+            // follow change in progress needs its tile to keep showing the same stream.
             if (!IsActive || LoadingItems) return;
-            if (SelectedApiClient?.IsAuthorized != true)
+            if (SelectedApiClient?.IsAuthorized != true || IsFollowChangeRunning)
             {
                 RestartAutoRefresh();
                 return;
@@ -433,9 +434,16 @@ namespace Livestream.Monitor.WPF.ViewModels
                     topStreamResults.Add(topStreamResult);
                 }
 
+                // A follow change in progress works on its result, which must keep showing the same stream.
+                if (background && IsFollowChangeRunning) return;
+
                 hasNextPage = response.HasNextPage;
-                Items.Clear();
-                Items.AddRange(topStreamResults);
+                if (background) ReplaceItems(topStreamResults);
+                else
+                {
+                    Items.Clear();
+                    Items.AddRange(topStreamResults);
+                }
                 NotifyOfPropertyChange(() => CanNext);
             }
             catch (Exception ex)
@@ -457,6 +465,21 @@ namespace Livestream.Monitor.WPF.ViewModels
             }
 
             bool IsCurrent() => IsActive && generation == queryGeneration && filterGeneration == gameFilterGeneration;
+        }
+
+        private bool IsFollowChangeRunning => Items.Any(x => x.IsBusy);
+
+        /// <summary>
+        /// Puts new results into the existing ones position by position, so the tiles are kept and each keeps its
+        /// picture until the new one is ready. Only a page that got shorter or longer removes or adds tiles at the end.
+        /// </summary>
+        private void ReplaceItems(IReadOnlyList<TopStreamResult> results)
+        {
+            var kept = Math.Min(Items.Count, results.Count);
+            for (var i = 0; i < kept; i++) Items[i].ReplaceWith(results[i]);
+
+            for (var i = Items.Count - 1; i >= results.Count; i--) Items.RemoveAt(i);
+            if (results.Count > kept) Items.AddRange(results.Skip(kept));
         }
 
         private async Task ApplyGameFilterChange(int generation)

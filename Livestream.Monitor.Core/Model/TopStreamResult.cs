@@ -38,8 +38,23 @@ namespace Livestream.Monitor.Model
             set => Set(ref field, value);
         }
 
-        public LivestreamModel LivestreamModel { get; }
+        public LivestreamModel LivestreamModel { get; private set; }
 
-        public ChannelIdentifier ChannelIdentifier { get; }
+        public ChannelIdentifier ChannelIdentifier { get; private set; }
+
+        /// <summary>
+        /// Shows another result in this one, so its tile is kept and only the tile's content changes. The tile's
+        /// picture stays until the new one is ready, instead of a new tile starting without a picture.
+        /// </summary>
+        public void ReplaceWith(TopStreamResult other)
+        {
+            if (other == null) throw new ArgumentNullException(nameof(other));
+
+            LivestreamModel = other.LivestreamModel;
+            ChannelIdentifier = other.ChannelIdentifier;
+            NotifyOfPropertyChange(nameof(LivestreamModel));
+            NotifyOfPropertyChange(nameof(ChannelIdentifier));
+            IsMonitored = other.IsMonitored;
+        }
     }
 }

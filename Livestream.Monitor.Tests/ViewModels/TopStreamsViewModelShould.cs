@@ -311,6 +311,10 @@ public class TopStreamsViewModelShould
         await ((IActivate)viewModel).ActivateAsync(CancellationToken.None);
         await viewModel.RefreshItems();
 
+        var tile = Assert.Single(viewModel.Items);
+        var changed = new List<string>();
+        tile.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
         var autoRefresh = viewModel.AutoRefresh();
 
         // The old tiles stay, without the loading ring, until the new ones arrive.
@@ -320,7 +324,67 @@ public class TopStreamsViewModelShould
         refresh.SetResult(new TopStreamsResponse { LivestreamModels = [newStream] });
         await autoRefresh;
 
-        Assert.Same(newStream, Assert.Single(viewModel.Items).LivestreamModel);
+        // The same result is kept and shows the new stream, so the view keeps the tile and its picture.
+        Assert.Same(tile, Assert.Single(viewModel.Items));
+        Assert.Same(newStream, tile.LivestreamModel);
+        Assert.Same(newStream.ChannelIdentifier, tile.ChannelIdentifier);
+        Assert.Contains(nameof(TopStreamResult.LivestreamModel), changed);
+    }
+
+    [Theory]
+    [InlineData(3, 2)]
+    [InlineData(2, 3)]
+    public async Task KeepTheTilesInPlaceWhenAnAutomaticRefreshChangesThePageLength(int before, int after)
+    {
+        var provider = Substitute.For<IApiClient>();
+        provider.IsAuthorized.Returns(true);
+        List<LivestreamModel> Page(string prefix, int count) =>
+            Enumerable.Range(0, count).Select(i => new LivestreamModel($"{prefix}{i}", new ChannelIdentifier(provider, $"{prefix}{i}"))).ToList();
+        var newStreams = Page("new", after);
+        provider.GetTopStreams(Arg.Any<TopStreamQuery>()).Returns(
+            new TopStreamsResponse { LivestreamModels = Page("old", before) },
+            new TopStreamsResponse { LivestreamModels = newStreams });
+        var streams = Substitute.For<IMonitorStreamsModel>();
+        streams.Livestreams.Returns(new ObservableList<LivestreamModel>());
+        var viewModel = Create(provider, streams);
+        await ((IActivate)viewModel).ActivateAsync(CancellationToken.None);
+        await viewModel.RefreshItems();
+        var oldTiles = viewModel.Items.ToList();
+
+        await viewModel.AutoRefresh();
+
+        Assert.Equal(newStreams, viewModel.Items.Select(x => x.LivestreamModel));
+        var kept = Math.Min(before, after);
+        Assert.Equal(oldTiles.Take(kept), viewModel.Items.Take(kept));
+    }
+
+    [Fact]
+    public async Task LeaveTheTilesAloneWhileAFollowChangeIsRunning()
+    {
+        // The follow change sets the followed state on its result once it ends, so that result must keep its stream.
+        var provider = Substitute.For<IApiClient>();
+        provider.IsAuthorized.Returns(true);
+        var oldStream = new LivestreamModel("old", new ChannelIdentifier(provider, "old"));
+        var refresh = new TaskCompletionSource<TopStreamsResponse>();
+        provider.GetTopStreams(Arg.Any<TopStreamQuery>()).Returns(
+            Task.FromResult(new TopStreamsResponse { LivestreamModels = [oldStream] }), refresh.Task);
+        var streams = Substitute.For<IMonitorStreamsModel>();
+        streams.Livestreams.Returns(new ObservableList<LivestreamModel>());
+        var viewModel = Create(provider, streams);
+        await ((IActivate)viewModel).ActivateAsync(CancellationToken.None);
+        await viewModel.RefreshItems();
+
+        var autoRefresh = viewModel.AutoRefresh();
+        var tile = Assert.Single(viewModel.Items);
+        tile.IsBusy = true;
+        refresh.SetResult(new TopStreamsResponse { LivestreamModels = [new LivestreamModel("new", new ChannelIdentifier(provider, "new"))] });
+        await autoRefresh;
+
+        Assert.Same(oldStream, tile.LivestreamModel);
+
+        // While it runs, no automatic refresh starts at all.
+        await viewModel.AutoRefresh();
+        await provider.Received(2).GetTopStreams(Arg.Any<TopStreamQuery>());
     }
 
     [Fact]

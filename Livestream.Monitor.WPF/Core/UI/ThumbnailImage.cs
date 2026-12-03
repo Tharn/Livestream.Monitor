@@ -13,7 +13,8 @@ namespace Livestream.Monitor.WPF.Core.UI;
 /// <summary>
 /// Shows a preview picture in an <see cref="Image"/> decoded at the size it is displayed at, instead of at its full
 /// size. The compressed picture comes from <see cref="ThumbnailCache.Shared"/>; only the visible tile holds decoded
-/// pixels. After the tile is resized, the picture is decoded again once resizing has stopped.
+/// pixels. After the tile is resized, the picture is decoded again once resizing has stopped. When the address changes,
+/// the current picture stays until the new one is decoded, so the tile switches pictures without showing its background.
 /// </summary>
 /// <remarks>
 /// The image's parent decides the size, because an image without a picture has no size of its own. The image should
@@ -189,8 +190,14 @@ public static class ThumbnailImage
             }
             catch (Exception)
             {
-                // A missing or broken picture leaves the tile's background until the tile is shown again.
+                // A missing or broken picture leaves the tile's background until the tile is shown again. A tile that
+                // now shows another stream drops the old stream's picture rather than keep showing it.
                 failed = key;
+                if (shown != null && shown.Value.Url != key.Url && Wanted() == key)
+                {
+                    image.Source = null;
+                    shown = null;
+                }
             }
             finally
             {
