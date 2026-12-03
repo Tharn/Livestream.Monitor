@@ -100,6 +100,9 @@ public class TopStreamsViewModelShould
 
         await ((IActivate)viewModel).ActivateAsync(CancellationToken.None);
 
+        // The first page loads when the view loads; tests have no view, so load it as the refresh button does.
+        await viewModel.RefreshItems();
+
         Assert.Equal(PageSize, viewModel.ItemsPerPage);
         await provider.Received(1).GetTopStreams(Arg.Is<TopStreamQuery>(query => query.Skip == 0 && query.Take == PageSize));
         Assert.Equal(PageSize, viewModel.Items.Count);
