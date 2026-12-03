@@ -47,6 +47,8 @@
                                 <Style TargetType="ToolTip" BasedOn="{StaticResource WrappedToolTip}">
                                     <Setter Property="Padding" Value="0" />
                                     <Setter Property="Background" Value="Transparent" />
+                                    <!-- The theme's own 1-pixel frame would show around the accent frame. -->
+                                    <Setter Property="BorderThickness" Value="0" />
                                 </Style>
                             </Style.Resources>
                             <Setter Property="ContextMenu" Value="{StaticResource ContextMenu}" />
