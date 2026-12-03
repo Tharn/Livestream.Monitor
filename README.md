@@ -13,13 +13,13 @@ The UI layout was influenced by [Skadi](https://github.com/s1mpl3x/skadi) which 
 This branch backports the app to .NET Framework 4.8. It is based on the last upstream commit with the WPF interface, plus later upstream fixes to the shared code. It does not include the Direct2D interface or the self-updater, and it does not check for new versions.
 
 ## 2.31 Features & Fixes
-- VOD browser and Top Streams show visual previews. Top Streams tiles update accurately.
+- VOD browser and Top Streams show visual previews. Top Streams refresh on an interval.
 - Previews are kept in memory as their downloaded JPEG files, and decoded situationally. Economic caching.
 - The app frees unused memory on minimize, and when a stream or VOD has been handed to the player.
-- Both pages show a fixed grid of 30 tiles (six by five), sized to fit the window. Hover preview popups removed from both.
-- Persistently checks Favorites list so notifications will fire regardless of which menu is up.
+- Streams & VODs show a fixed grid of 30 tiles (6x5), sized to fit the window. Tooltip previews are gone.
+- Notification fix. Favorites list refreshes regardless of which menu is active. 
 - Top Streams refresh seamlessly unless manually triggered.
-- Mouse engagement delays refresh, it doesn't skip it.
+- Mouse engagement delays the next refresh, it doesn't skip it.
 
 ## 2.30 Features
 - Windows snapping and tiling work: maximize button, title bar double-click, edge drag, `Win` + arrows.
