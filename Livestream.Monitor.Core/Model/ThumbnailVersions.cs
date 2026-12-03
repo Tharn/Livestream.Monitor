@@ -13,16 +13,19 @@ namespace Livestream.Monitor.Model
     /// <summary>
     /// A live stream preview picture keeps the same address while the picture behind it changes, so a viewer reuses
     /// its old copy. This asks the server for the picture's ETag, which changes with the picture, and adds a version
-    /// to the address only when the ETag changed. The picture is then downloaded again only when it changed.
+    /// to the address only when the ETag changed. The picture is then downloaded again only when it changed, and the
+    /// old version is dropped from the <see cref="ThumbnailCache"/>.
     /// </summary>
     public sealed class ThumbnailVersions
     {
         private readonly HttpClient httpClient;
+        private readonly ThumbnailCache cache;
         private readonly ConcurrentDictionary<string, State> states = new();
 
-        public ThumbnailVersions(HttpMessageHandler handler = null)
+        public ThumbnailVersions(HttpMessageHandler handler = null, ThumbnailCache cache = null)
         {
             httpClient = handler == null ? HttpClientExtensions.CreateCompressionHttpClient() : new HttpClient(handler);
+            this.cache = cache ?? ThumbnailCache.Shared;
         }
 
         /// <summary>
@@ -53,11 +56,13 @@ namespace Livestream.Monitor.Model
 
                 // Without a usable ETag a change cannot be told, so the picture is loaded again to be safe.
                 var etag = response.IsSuccessStatusCode ? response.Headers.ETag?.Tag : null;
+                states.TryGetValue(url, out var previous);
                 var state = states.AddOrUpdate(
                     url,
                     _ => new State(etag, 1),
                     (_, old) => etag != null && etag == old.ETag ? old : new State(etag, old.Version + 1));
                 thumbnail.Large = Versioned(url, state.Version);
+                if (previous != null && previous.Version != state.Version) cache.Remove(Versioned(url, previous.Version));
             }
             catch (Exception) when (!cancellationToken.IsCancellationRequested)
             {

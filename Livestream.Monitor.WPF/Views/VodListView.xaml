@@ -60,8 +60,9 @@
                                 <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
 
-                            <!-- UniformToFill crops YouTube's 4:3 pictures (black bars) to the 16:9 tile. -->
-                            <Image Grid.Row="0" Grid.RowSpan="3" Source="{Binding PreviewImage, IsAsync=True}" Stretch="UniformToFill"
+                            <!-- Decoded at tile size from the shared picture cache. UniformToFill centers it and crops what sticks out,
+                             including the black bars of YouTube's 4:3 pictures. -->
+                            <Image Grid.Row="0" Grid.RowSpan="3" ui:ThumbnailImage.Url="{Binding PreviewImage}" Stretch="UniformToFill"
                                    HorizontalAlignment="Center" VerticalAlignment="Center"
                                    RenderOptions.BitmapScalingMode="HighQuality" />
 

@@ -89,7 +89,7 @@
                                     <RowDefinition Height="Auto" />
                                 </Grid.RowDefinitions>
 
-                                <Image Grid.Row="0" Grid.RowSpan="3" Source="{Binding LivestreamModel.ThumbnailUrls.Large, IsAsync=True}"
+                                <Image Grid.Row="0" Grid.RowSpan="3" ui:ThumbnailImage.Url="{Binding LivestreamModel.ThumbnailUrls.Large}"
                                        Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center"
                                        RenderOptions.BitmapScalingMode="HighQuality" />
 

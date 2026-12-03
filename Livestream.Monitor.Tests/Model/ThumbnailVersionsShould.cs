@@ -71,6 +71,22 @@ public sealed class ThumbnailVersionsShould
         Assert.Equal(Url + "?v=2", changed.ThumbnailUrls.Large);
     }
 
+    [Fact]
+    public async Task DropTheOldVersionFromThePictureCacheWhenTheETagChanges()
+    {
+        var cache = new ThumbnailCache(new StubHttpMessageHandler(_ =>
+            new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent([1, 2, 3]) }));
+        var versions = new ThumbnailVersions(handler, cache);
+        var first = Live();
+        await versions.ApplyAsync([first], CancellationToken.None);
+        await cache.GetAsync(first.ThumbnailUrls.Large);
+        etag = "\"second\"";
+
+        await versions.ApplyAsync([Live()], CancellationToken.None);
+
+        Assert.False(cache.Contains(Url + "?v=1"));
+    }
+
     [Theory]
     [InlineData(HttpStatusCode.OK, null)]
     [InlineData(HttpStatusCode.MethodNotAllowed, "\"first\"")]
