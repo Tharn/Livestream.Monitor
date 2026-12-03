@@ -24,6 +24,7 @@ public static class MemoryTelemetry
     private static DispatcherTimer timer;
     private static long decodes;
     private static long decodedBytes;
+    private static readonly SortedDictionary<string, long> Counters = new(StringComparer.Ordinal);
 
     public static void Start()
     {
@@ -47,6 +48,12 @@ public static class MemoryTelemetry
             if (!Tracked.TryGetValue(kind, out var list)) Tracked[kind] = list = new List<WeakReference>();
             list.Add(new WeakReference(instance));
         }
+    }
+
+    /// <summary>Adds one to a named counter shown at the end of each line.</summary>
+    public static void Count(string name)
+    {
+        lock (Gate) Counters[name] = Counters.TryGetValue(name, out var value) ? value + 1 : 1;
     }
 
     public static void CountDecode(int width, int height)
@@ -80,6 +87,9 @@ public static class MemoryTelemetry
                     pair.Value.RemoveAll(x => !x.IsAlive);
                     line.Append(pair.Key).Append('=').Append(pair.Value.Count).Append(' ');
                 }
+
+                if (Counters.Count > 0) line.Append("| ");
+                foreach (var pair in Counters) line.Append(pair.Key).Append('=').Append(pair.Value).Append(' ');
             }
 
             Write(line.ToString().TrimEnd());

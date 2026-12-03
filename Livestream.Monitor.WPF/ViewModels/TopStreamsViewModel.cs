@@ -314,8 +314,9 @@ namespace Livestream.Monitor.WPF.ViewModels
         }
 
         // Makes sure the items collection is populated with items for the current page
-        private async Task EnsureItems()
+        private async Task EnsureItems([System.Runtime.CompilerServices.CallerMemberName] string caller = null)
         {
+            MemoryTelemetry.Log($"TopStreams load ({caller}, active={IsActive})"); // TEMPORARY memory diagnostics.
             if (!IsActive) return;
 
             var generation = ++queryGeneration;
@@ -354,6 +355,7 @@ namespace Livestream.Monitor.WPF.ViewModels
 
                 hasNextPage = response.HasNextPage;
                 Items.AddRange(topStreamResults);
+                MemoryTelemetry.Log($"TopStreams loaded {topStreamResults.Count} ({caller})"); // TEMPORARY memory diagnostics.
             }
             catch (Exception ex)
             {

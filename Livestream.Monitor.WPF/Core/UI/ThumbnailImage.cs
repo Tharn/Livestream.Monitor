@@ -63,24 +63,30 @@ public static class ThumbnailImage
         loader.UrlChanged();
     }
 
+    /// <summary>
+    /// Keeps one tile's picture in line with what the tile wants. Events only record that something changed and queue
+    /// one update pass; the pass is the only place that starts work, and at most one load runs per tile.
+    /// </summary>
     private sealed class Loader
     {
         private readonly Image image;
-        private readonly DispatcherTimer resizeTimer;
+        private readonly DispatcherTimer settleTimer;
         private FrameworkElement parent;
-        private int request;
-        private string shownUrl;
-        private (int Width, int Height) shownSize;
+        private bool passQueued;
+        private DateTime lastSizeChange;
+        private (string Url, int Width, int Height)? shown;
+        private (string Url, int Width, int Height)? loading;
+        private (string Url, int Width, int Height)? failed;
 
         public Loader(Image image)
         {
             this.image = image;
             MemoryTelemetry.Track(image, "tileImages"); // TEMPORARY memory diagnostics.
-            resizeTimer = new DispatcherTimer(DispatcherPriority.Background, image.Dispatcher) { Interval = ResizeDelay };
-            resizeTimer.Tick += (_, _) =>
+            settleTimer = new DispatcherTimer(DispatcherPriority.Background, image.Dispatcher);
+            settleTimer.Tick += (_, _) =>
             {
-                resizeTimer.Stop();
-                _ = LoadAsync();
+                settleTimer.Stop();
+                RequestPass();
             };
             image.Loaded += (_, _) => Attach();
             image.Unloaded += (_, _) => Detach();
@@ -89,16 +95,8 @@ public static class ThumbnailImage
 
         public void UrlChanged()
         {
-            // Keep the old picture until the new one is ready, so a refreshed preview does not flicker.
-            if (string.IsNullOrWhiteSpace(GetUrl(image)))
-            {
-                request++;
-                image.Source = null;
-                shownUrl = null;
-                return;
-            }
-
-            _ = LoadAsync();
+            if (shown != null) MemoryTelemetry.Count("shownAddressChanges"); // TEMPORARY memory diagnostics.
+            RequestPass();
         }
 
         private void Attach()
@@ -106,62 +104,101 @@ public static class ThumbnailImage
             Detach();
             parent = VisualTreeHelper.GetParent(image) as FrameworkElement;
             if (parent != null) parent.SizeChanged += OnParentSizeChanged;
-            _ = LoadAsync();
+            failed = null; // A tile shown again tries a failed picture again.
+            RequestPass();
         }
 
         private void Detach()
         {
-            resizeTimer.Stop();
+            settleTimer.Stop();
             if (parent != null) parent.SizeChanged -= OnParentSizeChanged;
             parent = null;
         }
 
         private void OnParentSizeChanged(object sender, SizeChangedEventArgs e)
         {
-            // Show the current picture scaled meanwhile and decode again once resizing has stopped.
-            if (image.Source == null)
+            lastSizeChange = DateTime.UtcNow;
+            RequestPass();
+        }
+
+        /// <summary>Queues one update pass. Changes arriving before it runs are handled by that same pass.</summary>
+        private void RequestPass()
+        {
+            if (passQueued) return;
+
+            passQueued = true;
+            // ContextIdle runs after layout and rendering, so the tile has its final size by then.
+            image.Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, new Action(Pass));
+        }
+
+        private (string Url, int Width, int Height)? Wanted()
+        {
+            var url = GetUrl(image);
+            if (parent == null || string.IsNullOrWhiteSpace(url)) return null;
+
+            var dpi = VisualTreeHelper.GetDpi(image);
+            var width = (int)Math.Ceiling(Math.Round(parent.ActualWidth * dpi.DpiScaleX, 3));
+            var height = (int)Math.Ceiling(Math.Round(parent.ActualHeight * dpi.DpiScaleY, 3));
+            return width > 0 && height > 0 ? (url, width, height) : null;
+        }
+
+        private void Pass()
+        {
+            passQueued = false;
+
+            if (string.IsNullOrWhiteSpace(GetUrl(image)))
             {
-                _ = LoadAsync();
+                image.Source = null;
+                shown = null;
                 return;
             }
 
-            resizeTimer.Stop();
-            resizeTimer.Start();
+            var wanted = Wanted();
+            if (wanted == null || wanted == shown || wanted == failed) return;
+
+            // One load at a time. When it ends, it queues another pass, which handles whatever is wanted by then.
+            if (loading != null) return;
+
+            // Only the size changed: keep the scaled picture until the size has been stable for a moment.
+            if (shown?.Url == wanted.Value.Url && image.Source != null)
+            {
+                var wait = ResizeDelay - (DateTime.UtcNow - lastSizeChange);
+                if (wait > TimeSpan.Zero)
+                {
+                    settleTimer.Stop();
+                    settleTimer.Interval = wait;
+                    settleTimer.Start();
+                    return;
+                }
+            }
+
+            _ = LoadAsync(wanted.Value);
         }
 
-        private async Task LoadAsync()
+        private async Task LoadAsync((string Url, int Width, int Height) key)
         {
-            var url = GetUrl(image);
-            if (parent == null || string.IsNullOrWhiteSpace(url)) return;
-
-            var target = TargetSize();
-            if (target.Width <= 0 || target.Height <= 0) return;
-            if (url == shownUrl && target == shownSize && image.Source != null) return;
-
-            var current = ++request;
+            loading = key;
             try
             {
-                var bytes = await ThumbnailCache.Shared.GetAsync(url);
-                if (current != request) return;
+                var bytes = await ThumbnailCache.Shared.GetAsync(key.Url);
+                if (Wanted() != key) return; // Superseded while downloading: skip the decode.
 
-                var bitmap = await Task.Run(() => Decode(bytes, target));
-                if (current != request) return;
+                var bitmap = await Task.Run(() => Decode(bytes, (key.Width, key.Height)));
+                if (Wanted() != key) return;
 
                 image.Source = bitmap;
-                shownUrl = url;
-                shownSize = target;
+                shown = key;
             }
             catch (Exception)
             {
-                // A missing or broken picture leaves the tile's background; the next load tries again.
+                // A missing or broken picture leaves the tile's background until the tile is shown again.
+                failed = key;
             }
-        }
-
-        private (int Width, int Height) TargetSize()
-        {
-            var dpi = VisualTreeHelper.GetDpi(image);
-            return ((int)Math.Ceiling(Math.Round(parent.ActualWidth * dpi.DpiScaleX, 3)),
-                    (int)Math.Ceiling(Math.Round(parent.ActualHeight * dpi.DpiScaleY, 3)));
+            finally
+            {
+                loading = null;
+                RequestPass();
+            }
         }
     }
 
