@@ -295,6 +295,72 @@ public class TopStreamsViewModelShould
         Assert.Contains(nameof(TopStreamResult.FollowActionText), changed);
     }
 
+    [Fact]
+    public async Task ReplaceTheTilesOnAnAutomaticRefreshWithoutClearingThemFirst()
+    {
+        var provider = Substitute.For<IApiClient>();
+        provider.IsAuthorized.Returns(true);
+        var oldStream = new LivestreamModel("old", new ChannelIdentifier(provider, "old"));
+        var newStream = new LivestreamModel("new", new ChannelIdentifier(provider, "new"));
+        var refresh = new TaskCompletionSource<TopStreamsResponse>();
+        provider.GetTopStreams(Arg.Any<TopStreamQuery>()).Returns(
+            Task.FromResult(new TopStreamsResponse { LivestreamModels = [oldStream] }), refresh.Task);
+        var streams = Substitute.For<IMonitorStreamsModel>();
+        streams.Livestreams.Returns(new ObservableList<LivestreamModel>());
+        var viewModel = Create(provider, streams);
+        await ((IActivate)viewModel).ActivateAsync(CancellationToken.None);
+        await viewModel.RefreshItems();
+
+        var autoRefresh = viewModel.AutoRefresh();
+
+        // The old tiles stay, without the loading ring, until the new ones arrive.
+        Assert.False(viewModel.LoadingItems);
+        Assert.Same(oldStream, Assert.Single(viewModel.Items).LivestreamModel);
+
+        refresh.SetResult(new TopStreamsResponse { LivestreamModels = [newStream] });
+        await autoRefresh;
+
+        Assert.Same(newStream, Assert.Single(viewModel.Items).LivestreamModel);
+    }
+
+    [Fact]
+    public async Task KeepTheTilesWithoutAnErrorMessageWhenAnAutomaticRefreshFails()
+    {
+        // An error message would need the page's view, which tests do not have, so showing one would fail the test.
+        var provider = Substitute.For<IApiClient>();
+        provider.IsAuthorized.Returns(true);
+        var stream = new LivestreamModel("old", new ChannelIdentifier(provider, "old"));
+        provider.GetTopStreams(Arg.Any<TopStreamQuery>()).Returns(
+            Task.FromResult(new TopStreamsResponse { LivestreamModels = [stream] }),
+            Task.FromException<TopStreamsResponse>(new InvalidOperationException("The provider is unavailable.")));
+        var streams = Substitute.For<IMonitorStreamsModel>();
+        streams.Livestreams.Returns(new ObservableList<LivestreamModel>());
+        var viewModel = Create(provider, streams);
+        await ((IActivate)viewModel).ActivateAsync(CancellationToken.None);
+        await viewModel.RefreshItems();
+
+        await viewModel.AutoRefresh();
+
+        Assert.Same(stream, Assert.Single(viewModel.Items).LivestreamModel);
+        await provider.Received(2).GetTopStreams(Arg.Any<TopStreamQuery>());
+    }
+
+    [Fact]
+    public async Task SkipAnAutomaticRefreshThatWouldNeedAnAuthorization()
+    {
+        var provider = Substitute.For<IApiClient>();
+        provider.IsAuthorized.Returns(false);
+        var streams = Substitute.For<IMonitorStreamsModel>();
+        streams.Livestreams.Returns(new ObservableList<LivestreamModel>());
+        var viewModel = Create(provider, streams);
+        await ((IActivate)viewModel).ActivateAsync(CancellationToken.None);
+
+        await viewModel.AutoRefresh();
+
+        await provider.DidNotReceive().Authorize(Arg.Any<IUserDialogs>());
+        await provider.DidNotReceive().GetTopStreams(Arg.Any<TopStreamQuery>());
+    }
+
     private static TopStreamsViewModel Create(IApiClient provider, IMonitorStreamsModel streams, INavigationService navigation = null)
     {
         provider.HasTopStreamsSupport.Returns(true);

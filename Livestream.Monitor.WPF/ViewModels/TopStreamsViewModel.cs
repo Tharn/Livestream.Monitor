@@ -6,6 +6,8 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Threading;
 using Caliburn.Micro;
 using ExternalAPIs;
 using Livestream.Monitor.Core.UI;
@@ -30,7 +32,10 @@ namespace Livestream.Monitor.WPF.ViewModels
         private readonly StreamLauncher streamLauncher;
         private readonly INavigationService navigationService;
         private readonly IApiClientFactory apiClientFactory;
+        private readonly DispatcherTimer autoRefreshTimer;
 
+        private Window window;
+        private bool autoRefreshDue;
         private bool hasNextPage;
         private int gameFilterGeneration;
         private int queryGeneration;
@@ -59,6 +64,10 @@ namespace Livestream.Monitor.WPF.ViewModels
             this.streamLauncher = streamLauncher ?? throw new ArgumentNullException(nameof(streamLauncher));
             this.navigationService = navigationService ?? throw new ArgumentNullException(nameof(navigationService));
             this.apiClientFactory = apiClientFactory ?? throw new ArgumentNullException(nameof(apiClientFactory));
+
+            // Restarted after every load, so the shown page is reloaded one polling interval after it was last loaded.
+            autoRefreshTimer = new DispatcherTimer { Interval = Constants.RefreshPollingTime };
+            autoRefreshTimer.Tick += OnAutoRefreshTick;
 
             PropertyChanged += (sender, args) =>
             {
@@ -236,8 +245,80 @@ namespace Livestream.Monitor.WPF.ViewModels
         {
             if (Execute.InDesignMode) return;
 
+            AttachWindow(view as DependencyObject);
             await LoadTopStreams();
             base.OnViewLoaded(view);
+        }
+
+        protected override async Task OnDeactivateAsync(bool close, CancellationToken cancellationToken)
+        {
+            autoRefreshTimer?.Stop();
+            autoRefreshDue = false;
+            if (window != null) window.StateChanged -= OnWindowStateChanged;
+            window = null;
+            await base.OnDeactivateAsync(close, cancellationToken);
+        }
+
+        /// <summary>Reloads the shown page without clearing it first, keeping the old tiles if the load fails.</summary>
+        internal async Task AutoRefresh()
+        {
+            // A load in progress restarts the timer when it ends; an authorization would interrupt the user.
+            if (!IsActive || LoadingItems) return;
+            if (SelectedApiClient?.IsAuthorized != true)
+            {
+                RestartAutoRefresh();
+                return;
+            }
+
+            await EnsureItems(background: true);
+        }
+
+        private void AttachWindow(DependencyObject view)
+        {
+            if (view == null || !IsActive) return;
+
+            window = Window.GetWindow(view);
+            if (window != null) window.StateChanged += OnWindowStateChanged;
+        }
+
+        // Minimizing hides the window to the tray.
+        private bool IsWindowHidden => window != null && (window.WindowState == WindowState.Minimized || !window.IsVisible);
+
+        private async void OnAutoRefreshTick(object sender, EventArgs e)
+        {
+            autoRefreshTimer.Stop();
+            if (IsWindowHidden)
+            {
+                autoRefreshDue = true;
+                return;
+            }
+
+            // An open right-click menu holds the mouse capture; replacing its tile would close it.
+            if (Mouse.Captured != null)
+            {
+                RestartAutoRefresh();
+                return;
+            }
+
+            await AutoRefresh();
+        }
+
+        private async void OnWindowStateChanged(object sender, EventArgs e)
+        {
+            // A refresh missed while minimized runs as soon as the window is back.
+            if (!autoRefreshDue || IsWindowHidden) return;
+
+            autoRefreshDue = false;
+            await AutoRefresh();
+        }
+
+        private void RestartAutoRefresh()
+        {
+            if (autoRefreshTimer == null || !IsActive) return;
+
+            autoRefreshDue = false;
+            autoRefreshTimer.Stop();
+            autoRefreshTimer.Start();
         }
 
         internal async Task LoadTopStreams()
@@ -312,8 +393,9 @@ namespace Livestream.Monitor.WPF.ViewModels
             base.MovePage();
         }
 
-        // Makes sure the items collection is populated with items for the current page
-        private async Task EnsureItems()
+        // Makes sure the items collection is populated with items for the current page.
+        // A background load keeps the current tiles until the new ones arrive and reports no errors.
+        private async Task EnsureItems(bool background = false)
         {
             if (!IsActive) return;
 
@@ -321,11 +403,11 @@ namespace Livestream.Monitor.WPF.ViewModels
             var filterGeneration = gameFilterGeneration;
             var provider = SelectedApiClient;
 
-            LoadingItems = true;
+            if (!background) LoadingItems = true;
 
             try
             {
-                Items.Clear();
+                if (!background) Items.Clear();
 
                 if (!provider.IsAuthorized) await provider.Authorize(new WpfDialogs(this));
                 if (!IsCurrent()) return;
@@ -352,11 +434,13 @@ namespace Livestream.Monitor.WPF.ViewModels
                 }
 
                 hasNextPage = response.HasNextPage;
+                Items.Clear();
                 Items.AddRange(topStreamResults);
+                NotifyOfPropertyChange(() => CanNext);
             }
             catch (Exception ex)
             {
-                if (!IsCurrent()) return;
+                if (!IsCurrent() || background) return;
 
                 var message =
                     $"Error getting top streams from '{PlatformNames.GetDisplayName(provider.ApiName)}'.{Environment.NewLine}{Environment.NewLine}{ex}";
@@ -365,7 +449,11 @@ namespace Livestream.Monitor.WPF.ViewModels
             }
             finally
             {
-                if (generation == queryGeneration) LoadingItems = false;
+                if (generation == queryGeneration)
+                {
+                    if (!background) LoadingItems = false;
+                    RestartAutoRefresh();
+                }
             }
 
             bool IsCurrent() => IsActive && generation == queryGeneration && filterGeneration == gameFilterGeneration;
