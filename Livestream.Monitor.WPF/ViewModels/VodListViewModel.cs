@@ -24,12 +24,15 @@ namespace Livestream.Monitor.WPF.ViewModels
         private readonly IMonitorStreamsModel monitorStreamsModel;
         private readonly IApiClientFactory apiClientFactory;
 
+        /// <summary>Four or eight rows of the six-column thumbnail grid. 48 stays below YouTube's limit of 50 per request.</summary>
+        private static readonly int[] VodPageSizes = [24, 48];
+
         private IApiClient selectedApiClient;
         private int queryGeneration;
 
         #region Design time constructor
 
-        public VodListViewModel()
+        public VodListViewModel() : base(VodPageSizes)
         {
             if (!Execute.InDesignMode)
                 throw new InvalidOperationException("Constructor only accessible from design time");
@@ -40,7 +43,7 @@ namespace Livestream.Monitor.WPF.ViewModels
         public VodListViewModel(
             StreamLauncher streamLauncher,
             IMonitorStreamsModel monitorStreamsModel,
-            IApiClientFactory apiClientFactory)
+            IApiClientFactory apiClientFactory) : base(VodPageSizes)
         {
             this.streamLauncher = streamLauncher ?? throw new ArgumentNullException(nameof(streamLauncher));
             this.monitorStreamsModel = monitorStreamsModel ?? throw new ArgumentNullException(nameof(monitorStreamsModel));

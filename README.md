@@ -12,6 +12,10 @@ The UI layout was influenced by [Skadi](https://github.com/s1mpl3x/skadi) which 
 ## .NET Framework 4.8 build
 This branch backports the app to .NET Framework 4.8. It is based on the last upstream commit with the WPF interface, plus later upstream fixes to the shared code. It does not include the Direct2D interface or the self-updater, and it does not check for new versions.
 
+## Unique 2.31 Features
+- VOD browser shows thumbnail tiles: six per row, 16:9, sized to the window width. Date (Windows short date format, local time) at top left, length at top right, title over a dark gradient at the bottom. A thin accent-colored frame marks the tile under the mouse or with its right-click menu open.
+- VOD browser shows 24 or 48 VODs per page (four or eight full rows). Hover preview popups removed from the VOD browser.
+
 ## Unique 2.30 Features
 - Windows snapping and tiling work: maximize button, title bar double-click, edge drag, `Win` + arrows.
 - Window reopens with saved size, position and maximized state.

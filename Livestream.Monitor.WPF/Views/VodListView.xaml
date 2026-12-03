@@ -13,13 +13,72 @@
              cal:Bind.AtDesignTime="True"
              d:DesignHeight="300" d:DesignWidth="700">
     <UserControl.Resources>
-        <Style x:Key="VodTile" TargetType="controls:Tile" BasedOn="{StaticResource {x:Type controls:Tile}}">
-            <Setter Property="Background" Value="{DynamicResource MahApps.Brushes.Accent3}" />
-            <Style.Triggers>
-                <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Background" Value="{DynamicResource MahApps.Brushes.Highlight}" />
-                </Trigger>
-            </Style.Triggers>
+        <ui:LocalShortDateConverter x:Key="LocalShortDateConverter" />
+
+        <!-- Thumbnail tile: the picture fills the tile. A 1-pixel accent border is drawn in the gap around it on hover
+             and while its right-click menu is open. -->
+        <Style x:Key="VodThumbnailTile" TargetType="Button">
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid>
+                            <Border x:Name="HoverBorder" Margin="-1" BorderThickness="1" BorderBrush="Transparent" />
+                            <Border Background="#FF262626" ClipToBounds="True">
+                                <ContentPresenter />
+                            </Border>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="HoverBorder" Property="BorderBrush" Value="{DynamicResource MahApps.Brushes.Accent}" />
+                            </Trigger>
+                            <DataTrigger Binding="{Binding ContextMenu.IsOpen, RelativeSource={RelativeSource TemplatedParent}}" Value="True">
+                                <Setter TargetName="HoverBorder" Property="BorderBrush" Value="{DynamicResource MahApps.Brushes.Accent}" />
+                            </DataTrigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- White text over a black copy offset by 1 pixel. Cheaper and crisper than a blurred DropShadowEffect. -->
+        <Style x:Key="ShadowLabel" TargetType="ContentControl">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="IsHitTestVisible" Value="False" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ContentControl">
+                        <Grid>
+                            <TextBlock Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}"
+                                       Foreground="Black" Margin="1,1,-1,-1" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}"
+                                       Foreground="White" TextTrimming="CharacterEllipsis" />
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Same as ShadowLabel, but wraps to at most two lines and ends with an ellipsis when cut. -->
+        <Style x:Key="ShadowTitle" TargetType="ContentControl" BasedOn="{StaticResource ShadowLabel}">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ContentControl">
+                        <Grid>
+                            <TextBlock Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}"
+                                       Foreground="Black" Margin="1,1,-1,-1"
+                                       TextWrapping="Wrap" TextTrimming="CharacterEllipsis"
+                                       LineStackingStrategy="BlockLineHeight" LineHeight="17" MaxHeight="34" />
+                            <TextBlock Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}"
+                                       Foreground="White"
+                                       TextWrapping="Wrap" TextTrimming="CharacterEllipsis"
+                                       LineStackingStrategy="BlockLineHeight" LineHeight="17" MaxHeight="34" />
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
     </UserControl.Resources>
     <Grid>
@@ -45,60 +104,65 @@
                       IsEnabled="{Binding HasItems, RelativeSource={RelativeSource Self}}" />
         </StackPanel>
 
-        <!-- Vod list -->
-        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+        <!-- Vod list. The vertical scrollbar stays visible: with an automatic scrollbar, the tiles would shrink when it
+             appears, which can make them fit again and hide it, over and over. -->
+        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Visible">
             <ItemsControl x:Name="Items">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
-                        <ui:TileWrapPanel IsItemsHost="True" />
+                        <ui:ThumbnailTilePanel IsItemsHost="True" Columns="6" Spacing="6" />
                     </ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate DataType="model:VodDetails">
-                        <Grid>
-                            <controls:Tile x:Name="VodTile" Style="{StaticResource VodTile}" cal:Message.Attach="[Click] = [OpenVod($dataContext)]"
-                                           Height="120" Width="Auto" Margin="3" HorizontalAlignment="Stretch">
-                                <controls:Tile.ContextMenu>
-                                    <ContextMenu Style="{StaticResource CompactContextMenuWithoutCheckmarkColumnStyle}"
-                                                 cal:Action.TargetWithoutContext="{Binding Source={x:Reference Items}, Path=DataContext}">
-                                        <MenuItem Header="Copy VOD URL" cal:Message.Attach="[Click] = [CopyVodUrl($dataContext)]" />
-                                        <MenuItem Header="Open in Browser" cal:Message.Attach="[Click] = [OpenVodInBrowser($dataContext)]" />
-                                    </ContextMenu>
-                                </controls:Tile.ContextMenu>
-                                <controls:Tile.Content>
-                                    <StackPanel Width="130">
-                                        <TextBlock Text="{Binding Title}" ToolTip="{Binding Title}" />
-                                        <TextBlock Text="{Binding Description, Converter={StaticResource SingleLineTextConverter}}"
-                                                   TextTrimming="CharacterEllipsis" ToolTip="{Binding Description}" />
-                                        <TextBlock Text="{Binding Game}" />
-                                        <!-- Blank spacer -->
-                                        <TextBlock />
-                                        <TextBlock>
-                                            <TextBlock.Style>
-                                                <Style TargetType="TextBlock">
-                                                    <Setter Property="Text" Value="{Binding Length, Converter={StaticResource TotalHoursTimespanConverter}}"/>
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding IsUpcoming}" Value="True">
-                                                            <Setter Property="Text" Value="Upcoming"/>
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </TextBlock.Style>
-                                        </TextBlock>
-                                        <!-- Blank spacer -->
-                                        <TextBlock />
-                                        <TextBlock Text="{Binding RecordedAt, StringFormat={}{0:MMM} {0:dd}\, {0:yyyy}}" />
-                                    </StackPanel>
-                                </controls:Tile.Content>
-                            </controls:Tile>
-                            <Popup IsOpen="{Binding ElementName=VodTile, Path=IsMouseOver, Mode=OneWay, UpdateSourceTrigger=PropertyChanged}"
-                                   AllowsTransparency="True" PopupAnimation="Slide"
-                                   HorizontalOffset="-35" VerticalOffset="0">
-                                <Border BorderThickness="1" BorderBrush="Black">
-                                    <Image Margin="2" Source="{Binding PreviewImage, IsAsync=True}" />
+                        <Button Style="{StaticResource VodThumbnailTile}" AutomationProperties.Name="{Binding Title}"
+                                cal:Message.Attach="[Click] = [OpenVod($dataContext)]">
+                            <Button.ContextMenu>
+                                <ContextMenu Style="{StaticResource CompactContextMenuWithoutCheckmarkColumnStyle}"
+                                             cal:Action.TargetWithoutContext="{Binding Source={x:Reference Items}, Path=DataContext}">
+                                    <MenuItem Header="Copy VOD URL" cal:Message.Attach="[Click] = [CopyVodUrl($dataContext)]" />
+                                    <MenuItem Header="Open in Browser" cal:Message.Attach="[Click] = [OpenVodInBrowser($dataContext)]" />
+                                </ContextMenu>
+                            </Button.ContextMenu>
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="*" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+
+                                <!-- UniformToFill crops YouTube's 4:3 pictures (black bars) to the 16:9 tile. -->
+                                <Image Grid.Row="0" Grid.RowSpan="3" Source="{Binding PreviewImage, IsAsync=True}" Stretch="UniformToFill"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"
+                                       RenderOptions.BitmapScalingMode="HighQuality" />
+
+                                <ContentControl Grid.Row="0" Style="{StaticResource ShadowLabel}" Margin="5,3,5,0"
+                                                HorizontalAlignment="Left" VerticalAlignment="Top"
+                                                Content="{Binding RecordedAt, Converter={StaticResource LocalShortDateConverter}}" />
+                                <ContentControl Grid.Row="0" Margin="5,3,5,0" HorizontalAlignment="Right" VerticalAlignment="Top">
+                                    <ContentControl.Style>
+                                        <Style TargetType="ContentControl" BasedOn="{StaticResource ShadowLabel}">
+                                            <Setter Property="Content" Value="{Binding Length, Converter={StaticResource TotalHoursTimespanConverter}}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsUpcoming}" Value="True">
+                                                    <Setter Property="Content" Value="Upcoming" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </ContentControl.Style>
+                                </ContentControl>
+
+                                <Border Grid.Row="2" Padding="6,16,6,4" IsHitTestVisible="False">
+                                    <Border.Background>
+                                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                            <GradientStop Color="#00000000" Offset="0" />
+                                            <GradientStop Color="#99000000" Offset="1" />
+                                        </LinearGradientBrush>
+                                    </Border.Background>
+                                    <ContentControl Style="{StaticResource ShadowTitle}" Content="{Binding Title}" />
                                 </Border>
-                            </Popup>
-                        </Grid>
+                            </Grid>
+                        </Button>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>

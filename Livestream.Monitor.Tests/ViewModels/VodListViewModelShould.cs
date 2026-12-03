@@ -107,9 +107,22 @@ public class VodListViewModelShould
     }
 
     [Fact]
+    public void OfferPageSizesThatFillWholeRowsOfTheThumbnailGrid()
+    {
+        var streams = Substitute.For<IMonitorStreamsModel>();
+        streams.Livestreams.Returns(new ObservableList<LivestreamModel>());
+        var launcher = new StreamLauncher(Substitute.For<ISettingsHandler>(), Substitute.For<IWindowManager>());
+
+        var viewModel = new VodListViewModel(launcher, streams, Substitute.For<IApiClientFactory>());
+
+        Assert.Equal(new[] { 24, 48 }, viewModel.PageSizeOptions);
+        Assert.Equal(24, viewModel.ItemsPerPage);
+    }
+
+    [Fact]
     public async Task ReloadVodsFromTheFirstPageWhenThePageSizeChanges()
     {
-        const int PageSize = 30;
+        const int PageSize = 48;
         var provider = Substitute.For<IApiClient>();
         var vods = Enumerable.Range(0, PageSize).Select(i => new VodDetails { Title = $"VOD {i}" }).ToArray();
         provider.GetVods(Arg.Any<VodQuery>()).Returns(vods);
