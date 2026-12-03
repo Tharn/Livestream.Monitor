@@ -89,7 +89,10 @@ namespace Livestream.Monitor.WPF.ViewModels
                 field = value;
                 NotifyOfPropertyChange(() => WindowState);
                 if (field == WindowState.Minimized)
+                {
                     WindowMinimized();
+                    MemoryCleanup.Request();
+                }
             }
         } = WindowState.Normal;
 

@@ -202,6 +202,7 @@ namespace Livestream.Monitor.WPF.Model
                 try
                 {
                     proc.Start();
+                    MemoryCleanup.Request();
 
                     if (execCommand.CaptureErrorOutput) proc.BeginErrorReadLine();
                     if (execCommand.CaptureStandardOutput) proc.BeginOutputReadLine();
