@@ -75,6 +75,7 @@ public static class ThumbnailImage
         public Loader(Image image)
         {
             this.image = image;
+            MemoryTelemetry.Track(image, "tileImages"); // TEMPORARY memory diagnostics.
             resizeTimer = new DispatcherTimer(DispatcherPriority.Background, image.Dispatcher) { Interval = ResizeDelay };
             resizeTimer.Tick += (_, _) =>
             {
@@ -185,6 +186,8 @@ public static class ThumbnailImage
         bitmap.DecodePixelHeight = size.Height;
         bitmap.EndInit();
         bitmap.Freeze();
+        MemoryTelemetry.Track(bitmap, "decodedPictures"); // TEMPORARY memory diagnostics.
+        MemoryTelemetry.CountDecode(bitmap.PixelWidth, bitmap.PixelHeight);
         return bitmap;
     }
 }

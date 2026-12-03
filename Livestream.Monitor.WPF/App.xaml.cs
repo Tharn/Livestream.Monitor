@@ -63,6 +63,7 @@ namespace Livestream.Monitor.WPF
 
             var application = new App();
             application.InitializeComponent();
+            WPF.Core.MemoryTelemetry.Start(); // TEMPORARY memory diagnostics.
             application.Run();
         }
 

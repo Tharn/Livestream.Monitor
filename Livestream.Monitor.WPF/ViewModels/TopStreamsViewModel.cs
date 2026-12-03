@@ -234,6 +234,7 @@ namespace Livestream.Monitor.WPF.ViewModels
 
         protected override async void OnViewLoaded(object view)
         {
+            MemoryTelemetry.Log("TopStreams opened"); // TEMPORARY memory diagnostics.
             if (Execute.InDesignMode) return;
 
             await LoadTopStreams();
@@ -414,6 +415,21 @@ namespace Livestream.Monitor.WPF.ViewModels
 
             var names = games.Select(game => game.GameName).Where(name => !PossibleGameNames.Contains(name));
             PossibleGameNames.AddRange(names);
+        }
+
+        // TEMPORARY memory diagnostics.
+        protected override void OnViewAttached(object view, object context)
+        {
+            MemoryTelemetry.Track(this, "TopStreamsViewModel");
+            MemoryTelemetry.Track(view, "TopStreamsView");
+            base.OnViewAttached(view, context);
+        }
+
+        // TEMPORARY memory diagnostics.
+        protected override async Task OnDeactivateAsync(bool close, CancellationToken cancellationToken)
+        {
+            await base.OnDeactivateAsync(close, cancellationToken);
+            MemoryTelemetry.LogWithFullCollection("TopStreams closed");
         }
     }
 }
