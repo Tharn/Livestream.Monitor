@@ -15,31 +15,43 @@
     <UserControl.Resources>
         <ui:LocalShortDateConverter x:Key="LocalShortDateConverter" />
 
-        <!-- Thumbnail tile: the picture fills the tile. A 1-pixel accent border is drawn in the gap around it on hover
-             and while its right-click menu is open. -->
+        <!-- Thumbnail tile: the picture fills the tile. A 2-pixel accent border is drawn in the gap around it on hover
+             and while its right-click menu is open. The style triggers set BorderBrush and the template draws it. -->
         <Style x:Key="VodThumbnailTile" TargetType="Button">
             <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="BorderBrush" Value="Transparent" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
                         <Grid>
-                            <Border x:Name="HoverBorder" Margin="-1" BorderThickness="1" BorderBrush="Transparent" />
+                            <Border Margin="-2" BorderThickness="2" BorderBrush="{TemplateBinding BorderBrush}" />
                             <Border Background="#FF262626" ClipToBounds="True">
                                 <ContentPresenter />
                             </Border>
                         </Grid>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="HoverBorder" Property="BorderBrush" Value="{DynamicResource MahApps.Brushes.Accent}" />
-                            </Trigger>
-                            <DataTrigger Binding="{Binding ContextMenu.IsOpen, RelativeSource={RelativeSource TemplatedParent}}" Value="True">
-                                <Setter TargetName="HoverBorder" Property="BorderBrush" Value="{DynamicResource MahApps.Brushes.Accent}" />
-                            </DataTrigger>
-                        </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="BorderBrush" Value="{DynamicResource MahApps.Brushes.Accent}" />
+                </Trigger>
+                <!-- The open menu takes the mouse, so IsMouseOver turns false while it is open. -->
+                <DataTrigger Binding="{Binding ContextMenu.IsOpen, RelativeSource={RelativeSource Self}}" Value="True">
+                    <Setter Property="BorderBrush" Value="{DynamicResource MahApps.Brushes.Accent}" />
+                </DataTrigger>
+            </Style.Triggers>
         </Style>
+
+        <!-- Dark fades behind the text at the top and bottom of each tile, mirror images of each other. -->
+        <LinearGradientBrush x:Key="TileTopFade" StartPoint="0,0" EndPoint="0,1">
+            <GradientStop Color="#B3000000" Offset="0" />
+            <GradientStop Color="#00000000" Offset="1" />
+        </LinearGradientBrush>
+        <LinearGradientBrush x:Key="TileBottomFade" StartPoint="0,0" EndPoint="0,1">
+            <GradientStop Color="#00000000" Offset="0" />
+            <GradientStop Color="#B3000000" Offset="1" />
+        </LinearGradientBrush>
 
         <!-- White text over a black copy offset by 1 pixel. Cheaper and crisper than a blurred DropShadowEffect. -->
         <Style x:Key="ShadowLabel" TargetType="ContentControl">
@@ -136,29 +148,27 @@
                                        HorizontalAlignment="Center" VerticalAlignment="Center"
                                        RenderOptions.BitmapScalingMode="HighQuality" />
 
-                                <ContentControl Grid.Row="0" Style="{StaticResource ShadowLabel}" Margin="5,3,5,0"
-                                                HorizontalAlignment="Left" VerticalAlignment="Top"
-                                                Content="{Binding RecordedAt, Converter={StaticResource LocalShortDateConverter}}" />
-                                <ContentControl Grid.Row="0" Margin="5,3,5,0" HorizontalAlignment="Right" VerticalAlignment="Top">
-                                    <ContentControl.Style>
-                                        <Style TargetType="ContentControl" BasedOn="{StaticResource ShadowLabel}">
-                                            <Setter Property="Content" Value="{Binding Length, Converter={StaticResource TotalHoursTimespanConverter}}" />
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding IsUpcoming}" Value="True">
-                                                    <Setter Property="Content" Value="Upcoming" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </ContentControl.Style>
-                                </ContentControl>
+                                <Border Grid.Row="0" Padding="6,4,6,16" IsHitTestVisible="False" Background="{StaticResource TileTopFade}">
+                                    <Grid>
+                                        <ContentControl Style="{StaticResource ShadowLabel}"
+                                                        HorizontalAlignment="Left" VerticalAlignment="Top"
+                                                        Content="{Binding RecordedAt, Converter={StaticResource LocalShortDateConverter}}" />
+                                        <ContentControl HorizontalAlignment="Right" VerticalAlignment="Top">
+                                            <ContentControl.Style>
+                                                <Style TargetType="ContentControl" BasedOn="{StaticResource ShadowLabel}">
+                                                    <Setter Property="Content" Value="{Binding Length, Converter={StaticResource TotalHoursTimespanConverter}}" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsUpcoming}" Value="True">
+                                                            <Setter Property="Content" Value="Upcoming" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </ContentControl.Style>
+                                        </ContentControl>
+                                    </Grid>
+                                </Border>
 
-                                <Border Grid.Row="2" Padding="6,16,6,4" IsHitTestVisible="False">
-                                    <Border.Background>
-                                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                            <GradientStop Color="#00000000" Offset="0" />
-                                            <GradientStop Color="#99000000" Offset="1" />
-                                        </LinearGradientBrush>
-                                    </Border.Background>
+                                <Border Grid.Row="2" Padding="6,16,6,4" IsHitTestVisible="False" Background="{StaticResource TileBottomFade}">
                                     <ContentControl Style="{StaticResource ShadowTitle}" Content="{Binding Title}" />
                                 </Border>
                             </Grid>
