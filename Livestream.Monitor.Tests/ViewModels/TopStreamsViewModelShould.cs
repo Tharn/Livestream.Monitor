@@ -340,9 +340,11 @@ public class TopStreamsViewModelShould
         provider.IsAuthorized.Returns(true);
         List<LivestreamModel> Page(string prefix, int count) =>
             Enumerable.Range(0, count).Select(i => new LivestreamModel($"{prefix}{i}", new ChannelIdentifier(provider, $"{prefix}{i}"))).ToList();
+        // Built before the setup: creating a channel reads the provider substitute, which would disturb Returns.
+        var oldStreams = Page("old", before);
         var newStreams = Page("new", after);
         provider.GetTopStreams(Arg.Any<TopStreamQuery>()).Returns(
-            new TopStreamsResponse { LivestreamModels = Page("old", before) },
+            new TopStreamsResponse { LivestreamModels = oldStreams },
             new TopStreamsResponse { LivestreamModels = newStreams });
         var streams = Substitute.For<IMonitorStreamsModel>();
         streams.Livestreams.Returns(new ObservableList<LivestreamModel>());
