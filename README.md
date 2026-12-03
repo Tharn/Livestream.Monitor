@@ -19,6 +19,7 @@ This branch backports the app to .NET Framework 4.8. It is based on the last ups
 - Dark themes use solid black background.
 - New 15x15 live and offline status icons.
 - App now keeps all settings and logs in AppData.
+- Player commands entered by name only (for example `streamlink`) are looked up in the program folder, App Paths and PATH, no longer in the data folder. Commands entered with a path work as before.
 
 ## Unique 2.30 Bug Fixes
 - Popular stream alerts no longer stop their watcher.
@@ -34,6 +35,7 @@ This branch backports the app to .NET Framework 4.8. It is based on the last ups
 - Exit from the tray menu no longer crashes the app, so the tray icon is always removed. Closing a stream notification with its X button uses the same fix.
 - Tray icon is also removed when the application exits by any other route.
 - Notifications no longer bring the main window to the foreground. Cleaned up a notification workaround.
+- Player output window no longer grows without limit. It keeps the launch lines and the last 500 lines of output.
 
 ## General Features
 * Add your favourite livestreams to be monitored from **Twitch**, **YouTube** or **Kick** by their channel names (end part of the url)
