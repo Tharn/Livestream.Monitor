@@ -18,7 +18,7 @@ This branch backports the app to .NET Framework 4.8. It is based on the last ups
 - The app frees unused memory on minimize, and when a stream or VOD has been handed to the player.
 - Both pages show a fixed grid of 30 tiles (six by five), sized to fit the window. Hover preview popups removed from both.
 - Persistently checks Favorites list so notifications will fire regardless of which menu is up.
-- Top Streams refreshes seamlessly unless manually triggered.
+- Top Streams refresh seamlessly unless manually triggered.
 - Mouse engagement delays refresh, it doesn't skip it.
 
 ## 2.30 Features
