@@ -33,6 +33,7 @@ This branch backports the app to .NET Framework 4.8. It is based on the last ups
 - Twitch preview pictures stay current. The app checks each picture's ETag on every stream refresh and downloads it again only when Twitch has changed it. YouTube and Kick previews are not covered yet.
 - Exit from the tray menu no longer crashes the app, so the tray icon is always removed. Closing a stream notification with its X button uses the same fix.
 - Tray icon is also removed when the application exits by any other route.
+- Notifications no longer bring the main window to the foreground. Cleaned up a notification workaround.
 
 ## General Features
 * Add your favourite livestreams to be monitored from **Twitch**, **YouTube** or **Kick** by their channel names (end part of the url)
