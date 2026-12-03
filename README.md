@@ -13,12 +13,10 @@ The UI layout was influenced by [Skadi](https://github.com/s1mpl3x/skadi) which 
 This branch backports the app to .NET Framework 4.8. It is based on the last upstream commit with the WPF interface, plus later upstream fixes to the shared code. It does not include the Direct2D interface or the self-updater, and it does not check for new versions.
 
 ## Unique 2.31 Features
-- VOD browser and Top Streams show thumbnail tiles: 16:9. Text sits on dark fades at the top and bottom of the picture. A 2-pixel accent-colored frame marks the tile under the mouse or with its right-click menu open.
-- VOD tiles: date (Windows short date format, local time) at top left, length at top right, title at the bottom.
-- Top Streams tiles: channel name at top left, viewer count and language flag at top right, stream title and game at the bottom. Followed channels keep a gray frame.
-- Preview pictures are kept in memory only as their downloaded JPEG files (up to 16 MB in total, least recently used dropped first) and decoded at the tile's size when shown. Flipping back a page or reopening a screen needs no new download. When a Twitch live preview changes, its old copy is dropped.
-- The app frees unused memory (for example pictures of pages browsed earlier) when its window is minimized and when a stream or VOD has been handed to the player.
-- Both pages show a fixed grid of 30 tiles (six by five), sized to fit the window in both directions, so a page never scrolls. The items-per-page box is gone. Hover preview popups removed from both.
+- VOD browser and Top Streams show visual previews. Top Streams tiles update accurately.
+- Previews are kept in memory as their downloaded JPEG files, and decoded situationally. Economic caching.
+- The app frees unused memory on minimize, and when a stream or VOD has been handed to the player.
+- Both pages show a fixed grid of 30 tiles (six by five), sized to fit the window. Hover preview popups removed from both.
 
 ## Unique 2.30 Features
 - Windows snapping and tiling work: maximize button, title bar double-click, edge drag, `Win` + arrows.
