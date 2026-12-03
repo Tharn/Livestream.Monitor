@@ -27,6 +27,9 @@ namespace Livestream.Monitor.WPF.ViewModels
     {
         private const int GameFilterDelayMilliseconds = 250;
 
+        // How soon a held-back automatic refresh checks again whether it may run.
+        private static readonly TimeSpan HeldRetryDelay = TimeSpan.FromSeconds(1);
+
         private readonly IMonitorStreamsModel monitorStreamsModel;
         private readonly ISettingsHandler settingsHandler;
         private readonly StreamLauncher streamLauncher;
@@ -259,18 +262,37 @@ namespace Livestream.Monitor.WPF.ViewModels
             await base.OnDeactivateAsync(close, cancellationToken);
         }
 
-        /// <summary>Reloads the shown page without clearing it first, keeping the old tiles if the load fails.</summary>
+        /// <summary>The time until the timer next tries an automatic refresh, or null when it is stopped.</summary>
+        internal TimeSpan? NextAutoRefreshIn => autoRefreshTimer?.IsEnabled == true ? autoRefreshTimer.Interval : null;
+
+        /// <summary>
+        /// Reloads the shown page without clearing it first, keeping the old tiles if the load fails. A refresh that
+        /// something holds back stays due and runs soon after it is released.
+        /// </summary>
         internal async Task AutoRefresh()
         {
-            // A load in progress restarts the timer when it ends; an authorization would interrupt the user, and a
-            // follow change in progress needs its tile to keep showing the same stream.
+            // A load in progress schedules the next refresh when it ends.
             if (!IsActive || LoadingItems) return;
-            if (SelectedApiClient?.IsAuthorized != true || IsFollowChangeRunning)
+
+            // Only a load the user starts may ask to sign in, and that load refreshes the page anyway.
+            if (SelectedApiClient?.IsAuthorized != true)
             {
                 RestartAutoRefresh();
                 return;
             }
 
+            autoRefreshDue = true;
+
+            // Restoring the window runs the refresh.
+            if (IsWindowHidden) return;
+
+            if (IsAutoRefreshHeld)
+            {
+                ScheduleAutoRefresh(HeldRetryDelay);
+                return;
+            }
+
+            autoRefreshDue = false;
             await EnsureItems(background: true);
         }
 
@@ -285,40 +307,37 @@ namespace Livestream.Monitor.WPF.ViewModels
         // Minimizing hides the window to the tray.
         private bool IsWindowHidden => window != null && (window.WindowState == WindowState.Minimized || !window.IsVisible);
 
+        // An open right-click menu holds the mouse capture, and replacing its tile's content would act on another
+        // stream. A follow change in progress sets the followed state on its tile when it ends, so the tile must keep
+        // its stream. Mouse capture is only checked with a window, which tests do not have.
+        private bool IsAutoRefreshHeld => IsFollowChangeRunning || (window != null && Mouse.Captured != null);
+
+        private bool IsFollowChangeRunning => Items.Any(x => x.IsBusy);
+
         private async void OnAutoRefreshTick(object sender, EventArgs e)
         {
             autoRefreshTimer.Stop();
-            if (IsWindowHidden)
-            {
-                autoRefreshDue = true;
-                return;
-            }
-
-            // An open right-click menu holds the mouse capture; replacing its tile would close it.
-            if (Mouse.Captured != null)
-            {
-                RestartAutoRefresh();
-                return;
-            }
-
             await AutoRefresh();
         }
 
         private async void OnWindowStateChanged(object sender, EventArgs e)
         {
-            // A refresh missed while minimized runs as soon as the window is back.
-            if (!autoRefreshDue || IsWindowHidden) return;
-
-            autoRefreshDue = false;
-            await AutoRefresh();
+            if (autoRefreshDue && !IsWindowHidden) await AutoRefresh();
         }
 
+        /// <summary>Waits a full interval from now, as after every load.</summary>
         private void RestartAutoRefresh()
+        {
+            autoRefreshDue = false;
+            ScheduleAutoRefresh(Constants.RefreshPollingTime);
+        }
+
+        private void ScheduleAutoRefresh(TimeSpan delay)
         {
             if (autoRefreshTimer == null || !IsActive) return;
 
-            autoRefreshDue = false;
             autoRefreshTimer.Stop();
+            autoRefreshTimer.Interval = delay;
             autoRefreshTimer.Start();
         }
 
@@ -404,6 +423,7 @@ namespace Livestream.Monitor.WPF.ViewModels
             var filterGeneration = gameFilterGeneration;
             var provider = SelectedApiClient;
 
+            var heldBack = false;
             if (!background) LoadingItems = true;
 
             try
@@ -434,8 +454,12 @@ namespace Livestream.Monitor.WPF.ViewModels
                     topStreamResults.Add(topStreamResult);
                 }
 
-                // A follow change in progress works on its result, which must keep showing the same stream.
-                if (background && IsFollowChangeRunning) return;
+                // Something started holding the refresh back during the request: try again once it is released.
+                if (background && IsAutoRefreshHeld)
+                {
+                    heldBack = true;
+                    return;
+                }
 
                 hasNextPage = response.HasNextPage;
                 if (background) ReplaceItems(topStreamResults);
@@ -460,14 +484,13 @@ namespace Livestream.Monitor.WPF.ViewModels
                 if (generation == queryGeneration)
                 {
                     if (!background) LoadingItems = false;
-                    RestartAutoRefresh();
+                    if (heldBack) ScheduleAutoRefresh(HeldRetryDelay);
+                    else RestartAutoRefresh();
                 }
             }
 
             bool IsCurrent() => IsActive && generation == queryGeneration && filterGeneration == gameFilterGeneration;
         }
-
-        private bool IsFollowChangeRunning => Items.Any(x => x.IsBusy);
 
         /// <summary>
         /// Puts new results into the existing ones position by position, so the tiles are kept and each keeps its

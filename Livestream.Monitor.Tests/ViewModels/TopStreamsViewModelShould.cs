@@ -361,12 +361,13 @@ public class TopStreamsViewModelShould
     }
 
     [Fact]
-    public async Task LeaveTheTilesAloneWhileAFollowChangeIsRunning()
+    public async Task HoldTheRefreshWhileAFollowChangeIsRunningAndRunItSoonAfter()
     {
         // The follow change sets the followed state on its result once it ends, so that result must keep its stream.
         var provider = Substitute.For<IApiClient>();
         provider.IsAuthorized.Returns(true);
         var oldStream = new LivestreamModel("old", new ChannelIdentifier(provider, "old"));
+        var newStream = new LivestreamModel("new", new ChannelIdentifier(provider, "new"));
         var refresh = new TaskCompletionSource<TopStreamsResponse>();
         provider.GetTopStreams(Arg.Any<TopStreamQuery>()).Returns(
             Task.FromResult(new TopStreamsResponse { LivestreamModels = [oldStream] }), refresh.Task);
@@ -375,18 +376,31 @@ public class TopStreamsViewModelShould
         var viewModel = Create(provider, streams);
         await ((IActivate)viewModel).ActivateAsync(CancellationToken.None);
         await viewModel.RefreshItems();
+        Assert.Equal(Constants.RefreshPollingTime, viewModel.NextAutoRefreshIn);
 
+        // A follow change starting during the request keeps the response from being applied.
         var autoRefresh = viewModel.AutoRefresh();
         var tile = Assert.Single(viewModel.Items);
         tile.IsBusy = true;
-        refresh.SetResult(new TopStreamsResponse { LivestreamModels = [new LivestreamModel("new", new ChannelIdentifier(provider, "new"))] });
+        refresh.SetResult(new TopStreamsResponse { LivestreamModels = [newStream] });
         await autoRefresh;
 
         Assert.Same(oldStream, tile.LivestreamModel);
+        var retryDelay = Assert.NotNull(viewModel.NextAutoRefreshIn);
+        Assert.True(retryDelay < Constants.RefreshPollingTime);
 
-        // While it runs, no automatic refresh starts at all.
+        // While it runs, no request is made; the refresh stays due and checks again soon.
         await viewModel.AutoRefresh();
         await provider.Received(2).GetTopStreams(Arg.Any<TopStreamQuery>());
+        Assert.Equal(retryDelay, viewModel.NextAutoRefreshIn);
+
+        // Once it has ended, the next check refreshes and a full interval follows.
+        tile.IsBusy = false;
+        await viewModel.AutoRefresh();
+
+        await provider.Received(3).GetTopStreams(Arg.Any<TopStreamQuery>());
+        Assert.Same(newStream, tile.LivestreamModel);
+        Assert.Equal(Constants.RefreshPollingTime, viewModel.NextAutoRefreshIn);
     }
 
     [Fact]
