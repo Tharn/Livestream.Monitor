@@ -39,6 +39,10 @@ namespace Livestream.Monitor.WPF.ViewModels
         private int refreshErrorCount, refreshCount;
         private int suspendViewRefreshCount;
 
+        // Polling runs from the first activation until the list is closed, also while another page is shown,
+        // so followed channels keep being checked for notifications.
+        private bool polling;
+
         // Caliburn.Micro 4 sets IsActive only after OnActivateAsync completes; the refresh it runs is still on screen.
         private bool activating;
 
@@ -64,6 +68,7 @@ namespace Livestream.Monitor.WPF.ViewModels
             this.StreamsModel = monitorStreamsModel ?? throw new ArgumentNullException(nameof(monitorStreamsModel));
             FilterModel = filterModel;
             refreshTimer = new DispatcherTimer { Interval = Constants.RefreshPollingTime };
+            refreshTimer.Tick += RefreshTimerOnTick;
         }
 
         public bool Loading
@@ -74,7 +79,7 @@ namespace Livestream.Monitor.WPF.ViewModels
 
         public IMonitorStreamsModel StreamsModel { get; }
 
-        /// <summary>True while the list polls for updates, from activation until deactivation.</summary>
+        /// <summary>True while the list polls for updates, from the first activation until the list is closed.</summary>
         internal bool IsAutoRefreshing => refreshTimer.IsEnabled;
 
         public FilterModel FilterModel { get; }
@@ -107,8 +112,8 @@ namespace Livestream.Monitor.WPF.ViewModels
                 EndViewRefreshBatch();
             }
 
-            // only reactivate the timer if we're still on this screen
-            if (!IsOnScreen) return;
+            // only reactivate the timer while polling, which stops when the list is closed
+            if (!polling) return;
 
             // Restart before reporting, so automatic refreshes continue while an error dialog waits for an answer.
             refreshTimer.Start();
@@ -118,8 +123,9 @@ namespace Livestream.Monitor.WPF.ViewModels
             refreshCount++;
             refreshErrorCount++;
 
-            // Failures that arrive while one is being reported are not shown.
-            if (reportingRefreshFailure) return;
+            // Failures that arrive while one is being reported are not shown. Neither are failures while another
+            // page is shown, as this list's view has no window then; the error count still builds up.
+            if (reportingRefreshFailure || !IsOnScreen) return;
 
             reportingRefreshFailure = true;
             try
@@ -240,8 +246,6 @@ namespace Livestream.Monitor.WPF.ViewModels
             Loading = true;
             try
             {
-                refreshErrorCount = 0;
-                refreshTimer.Tick += RefreshTimerOnTick;
                 StreamsModel.LivestreamsRefreshComplete += OnLivestreamsRefreshComplete;
                 StreamsModel.PropertyChanged += StreamsModelOnPropertyChanged;
                 FilterModel.PropertyChanged += OnFilterModelOnPropertyChanged;
@@ -270,10 +274,13 @@ namespace Livestream.Monitor.WPF.ViewModels
                     HookLiveStreamEvents(livestream);
                 }
 
-                if (DateTimeOffset.Now - StreamsModel.LastRefreshTime > Constants.HalfRefreshPollingTime)
+                // Polling continues while other pages are shown, so only the first activation refreshes.
+                if (!polling)
+                {
+                    polling = true;
+                    refreshErrorCount = 0;
                     await RefreshLivestreams(); // will start the refresh timer after refreshing the livestreams
-                else
-                    refreshTimer.Start(); // need to always make sure the refresh timer is running
+                }
 
                 // hook up followed livestreams after our initial call so we can refresh immediately as needed
                 StreamsModel.Livestreams.CollectionChanged += LivestreamsOnCollectionChanged;
@@ -342,8 +349,12 @@ namespace Livestream.Monitor.WPF.ViewModels
 
         protected override async Task OnDeactivateAsync(bool close, CancellationToken cancellationToken)
         {
-            refreshTimer.Tick -= RefreshTimerOnTick;
-            refreshTimer.Stop();
+            if (close)
+            {
+                polling = false;
+                refreshTimer.Stop();
+            }
+
             StreamsModel.LivestreamsRefreshComplete -= OnLivestreamsRefreshComplete;
             StreamsModel.PropertyChanged -= StreamsModelOnPropertyChanged;
             FilterModel.PropertyChanged -= OnFilterModelOnPropertyChanged;
