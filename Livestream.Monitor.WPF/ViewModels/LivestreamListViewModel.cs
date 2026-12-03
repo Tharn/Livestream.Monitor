@@ -166,12 +166,19 @@ namespace Livestream.Monitor.WPF.ViewModels
         }
 
         /// <summary>
-        /// Loads the selected stream through livestreamer/streamlink
-        /// and displays a messagebox with the loading process details
+        /// Double-click on a row: loads the selected stream through livestreamer/streamlink and displays a messagebox
+        /// with the loading process details. An offline stream opens the VOD browser for its channel instead, when the
+        /// provider has one.
         /// </summary>
         public async Task OpenStream()
         {
             if (Loading) return;
+
+            if (StreamsModel.SelectedLivestream is { Live: false })
+            {
+                GotoVodViewer();
+                return;
+            }
 
             await streamLauncher.OpenStream(StreamsModel.SelectedLivestream, this);
         }

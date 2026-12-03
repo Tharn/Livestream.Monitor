@@ -5,6 +5,7 @@ using Caliburn.Micro;
 using Livestream.Monitor.Core;
 using Livestream.Monitor.Core.Settings;
 using Livestream.Monitor.Model;
+using Livestream.Monitor.Model.ApiClients;
 using Livestream.Monitor.Model.Monitoring;
 using Livestream.Monitor.Tests.TestFramework;
 using Livestream.Monitor.WPF.Model;
@@ -43,6 +44,36 @@ public class LivestreamListViewModelShould
             await streams.Received(1).RefreshLivestreams();
             Assert.True(viewModel.IsActive);
             Assert.True(viewModel.IsAutoRefreshing);
+        });
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task OpenTheVodBrowserWhenAnOfflineStreamIsDoubleClicked(bool supportsVods)
+    {
+        await StaThread.Run(async () =>
+        {
+            var provider = Substitute.For<IApiClient>();
+            provider.HasVodViewerSupport.Returns(supportsVods);
+            var channel = new ChannelIdentifier(provider, "channel");
+            var stream = new LivestreamModel("channel", channel);
+            var streams = Substitute.For<IMonitorStreamsModel>();
+            streams.Livestreams.Returns(new ObservableList<LivestreamModel>());
+            streams.SelectedLivestream.Returns(stream);
+            var settings = Substitute.For<ISettingsHandler>();
+            settings.Settings.Returns(new Settings());
+            var navigation = Substitute.For<INavigationService>();
+            var viewModel = new LivestreamListViewModel(
+                monitorStreamsModel: streams,
+                filterModel: new FilterModel(),
+                streamLauncher: new StreamLauncher(settings, Substitute.For<IWindowManager>()),
+                navigationService: navigation,
+                settingsHandler: settings);
+
+            await viewModel.OpenStream();
+
+            navigation.Received(supportsVods ? 1 : 0).NavigateTo(Arg.Any<Action<VodListViewModel>>());
         });
     }
 
