@@ -16,7 +16,8 @@ This branch backports the app to .NET Framework 4.8. It is based on the last ups
 - VOD browser and Top Streams show visual previews. Top Streams refresh on an interval.
 - Previews are kept in memory as their downloaded JPEG files, and decoded situationally. Economic caching.
 - The app frees unused memory on minimize, and when a stream or VOD has been handed to the player.
-- Streams & VODs show a fixed grid of 30 tiles (6x5), sized to fit the window. Tooltip previews are gone.
+- Streams & VODs show a fixed grid of tiles, sized to fit the window. Choose 6x5, 5x4 or 4x3; the choice is saved. Tooltip previews are gone.
+- Double-click on an offline stream opens its VODs. Stream preview tooltip has an accent color frame.
 - Notification fix. Favorites list refreshes regardless of which menu is active. 
 - Top Streams refresh seamlessly unless manually triggered.
 - Mouse engagement delays the next refresh, it doesn't skip it.
