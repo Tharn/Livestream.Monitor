@@ -8,21 +8,8 @@ namespace Livestream.Monitor.WPF.Core.UI
 {
     public abstract class PagingConductor<T> : Conductor<T>.Collection.OneActive where T : class
     {
-        private const int DefaultPageSize = 15;
-
-        protected PagingConductor() : this([DefaultPageSize, 30, 50])
-        {
-        }
-
-        /// <summary>Uses the given page sizes. The first one is the initial page size.</summary>
-        protected PagingConductor(IReadOnlyList<int> pageSizeOptions)
-        {
-            if (pageSizeOptions == null || pageSizeOptions.Count == 0 || pageSizeOptions.Any(size => size <= 0))
-                throw new ArgumentException("At least one page size is required and every page size must be positive.", nameof(pageSizeOptions));
-
-            PageSizeOptions = Array.AsReadOnly(pageSizeOptions.ToArray());
-            ItemsPerPage = PageSizeOptions[0];
-        }
+        // Four or eight full rows of the six-column thumbnail grid. 48 stays below YouTube's limit of 50 per request.
+        private const int DefaultPageSize = 24;
 
         /// <summary> The current page (starts at 1) </summary>
         public int Page
@@ -31,7 +18,7 @@ namespace Livestream.Monitor.WPF.Core.UI
             set => Set(ref field, value);
         } = 1;
 
-        public IReadOnlyList<int> PageSizeOptions { get; }
+        public IReadOnlyList<int> PageSizeOptions { get; } = Array.AsReadOnly([DefaultPageSize, 48]);
 
         public int ItemsPerPage
         {
@@ -46,7 +33,7 @@ namespace Livestream.Monitor.WPF.Core.UI
                 NotifyOfPropertyChange(() => ItemsPerPage);
                 if (IsActive) MovePage();
             }
-        }
+        } = DefaultPageSize;
 
         public abstract bool CanNext { get; }
 

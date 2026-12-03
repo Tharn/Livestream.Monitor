@@ -88,7 +88,7 @@ public class TopStreamsViewModelShould
     [Fact]
     public async Task ReloadTopStreamsFromTheFirstPageWhenThePageSizeChanges()
     {
-        const int PageSize = 50;
+        const int PageSize = 48;
         var provider = Substitute.For<IApiClient>();
         provider.IsAuthorized.Returns(true);
         var results = Enumerable.Range(0, PageSize).Select(i => new LivestreamModel($"stream-{i}", new ChannelIdentifier(provider, $"channel-{i}")));

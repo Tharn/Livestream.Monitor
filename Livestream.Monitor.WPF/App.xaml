@@ -15,6 +15,7 @@
                 <ResourceDictionary Source="pack://application:,,,/MahApps.Metro;component/Styles/Controls.xaml" />
                 <ResourceDictionary Source="pack://application:,,,/MahApps.Metro;component/Styles/Fonts.xaml" />
                 <ResourceDictionary Source="pack://application:,,,/MahApps.Metro;component/Styles/Themes/Light.Blue.xaml" />
+                <ResourceDictionary Source="pack://application:,,,/Livestream.Monitor.WPF;component/Core/UI/ThumbnailTiles.xaml" />
             </ResourceDictionary.MergedDictionaries>
 
             <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
@@ -23,6 +24,8 @@
             <ui:CountryIdToFlagImageSourceConverter x:Key="CountryIdToFlagImageSourceConverter" />
             <ui:PlatformNameConverter x:Key="PlatformNameConverter" />
             <ui:SingleLineTextConverter x:Key="SingleLineTextConverter" />
+            <ui:LocalShortDateConverter x:Key="LocalShortDateConverter" />
+            <ui:ViewerCountConverter x:Key="ViewerCountConverter" />
             <DataTemplate x:Key="PlatformTemplate" DataType="{x:Type clients:IApiClient}">
                 <TextBlock Text="{Binding ApiName, Converter={StaticResource PlatformNameConverter}}" />
             </DataTemplate>

@@ -1,0 +1,84 @@
+<!-- Shared look of the thumbnail tiles in the VOD browser and Top Streams. -->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- Thumbnail tile: the picture fills the tile. A 2-pixel border is drawn in the gap around it. It shows the accent
+         color on hover and while the right-click menu is open. The style triggers set BorderBrush and the template
+         draws it, so derived styles can add their own border states. -->
+    <Style x:Key="ThumbnailTile" TargetType="Button">
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid>
+                        <Border Margin="-2" BorderThickness="2" BorderBrush="{TemplateBinding BorderBrush}" />
+                        <Border Background="#FF262626" ClipToBounds="True">
+                            <ContentPresenter />
+                        </Border>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="BorderBrush" Value="{DynamicResource MahApps.Brushes.Accent}" />
+            </Trigger>
+            <!-- The open menu takes the mouse, so IsMouseOver turns false while it is open. -->
+            <DataTrigger Binding="{Binding ContextMenu.IsOpen, RelativeSource={RelativeSource Self}}" Value="True">
+                <Setter Property="BorderBrush" Value="{DynamicResource MahApps.Brushes.Accent}" />
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- Dark fades behind the text at the top and bottom of each tile, mirror images of each other. -->
+    <LinearGradientBrush x:Key="ThumbnailTopFade" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#B3000000" Offset="0" />
+        <GradientStop Color="#00000000" Offset="1" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="ThumbnailBottomFade" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#00000000" Offset="0" />
+        <GradientStop Color="#B3000000" Offset="1" />
+    </LinearGradientBrush>
+
+    <!-- White text over a black copy offset by 1 pixel. Cheaper and crisper than a blurred DropShadowEffect.
+         Set FontSize and FontWeight on the ContentControl; the text inherits them. -->
+    <Style x:Key="ThumbnailText" TargetType="ContentControl">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="IsHitTestVisible" Value="False" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ContentControl">
+                    <Grid>
+                        <TextBlock Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}"
+                                   Foreground="Black" Margin="1,1,-1,-1" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}"
+                                   Foreground="White" TextTrimming="CharacterEllipsis" />
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Same as ThumbnailText, but bold, wrapping to at most two lines and ending with an ellipsis when cut. -->
+    <Style x:Key="ThumbnailTitle" TargetType="ContentControl" BasedOn="{StaticResource ThumbnailText}">
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ContentControl">
+                    <Grid>
+                        <TextBlock Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}"
+                                   Foreground="Black" Margin="1,1,-1,-1"
+                                   TextWrapping="Wrap" TextTrimming="CharacterEllipsis"
+                                   LineStackingStrategy="BlockLineHeight" LineHeight="17" MaxHeight="34" />
+                        <TextBlock Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}"
+                                   Foreground="White"
+                                   TextWrapping="Wrap" TextTrimming="CharacterEllipsis"
+                                   LineStackingStrategy="BlockLineHeight" LineHeight="17" MaxHeight="34" />
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+</ResourceDictionary>

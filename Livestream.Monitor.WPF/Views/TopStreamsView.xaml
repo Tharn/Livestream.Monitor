@@ -13,15 +13,19 @@
              cal:Bind.AtDesignTime="True"
              d:DesignHeight="300" d:DesignWidth="500">
     <UserControl.Resources>
-        <Style x:Key="StreamTile" TargetType="controls:Tile" BasedOn="{StaticResource {x:Type controls:Tile}}">
-            <Setter Property="Background" Value="{DynamicResource MahApps.Brushes.Accent3}" />
+        <!-- Followed channels keep a border in the darker accent shade. Hover and the open right-click menu are listed
+             again after it so that they win over it. -->
+        <Style x:Key="StreamTile" TargetType="Button" BasedOn="{StaticResource ThumbnailTile}">
             <Style.Triggers>
                 <DataTrigger Binding="{Binding IsMonitored}" Value="True">
-                    <Setter Property="Background" Value="{DynamicResource MahApps.Brushes.Accent}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource MahApps.Brushes.Highlight}" />
                 </DataTrigger>
                 <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="Background" Value="{DynamicResource MahApps.Brushes.Highlight}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource MahApps.Brushes.Accent}" />
                 </Trigger>
+                <DataTrigger Binding="{Binding ContextMenu.IsOpen, RelativeSource={RelativeSource Self}}" Value="True">
+                    <Setter Property="BorderBrush" Value="{DynamicResource MahApps.Brushes.Accent}" />
+                </DataTrigger>
             </Style.Triggers>
         </Style>
     </UserControl.Resources>
@@ -49,20 +53,21 @@
             <Button x:Name="RefreshItems" Content="{StaticResource RefreshButtonText}" FontWeight="ExtraBold" Margin="2" ToolTip="Refresh Top Streams" />
         </StackPanel>
 
-        <!-- Content -->
-        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+        <!-- Content. The vertical scrollbar stays visible: with an automatic scrollbar, the tiles would shrink when it
+             appears, which can make them fit again and hide it, over and over. -->
+        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Visible">
             <ItemsControl x:Name="Items">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
-                        <ui:TileWrapPanel IsItemsHost="True" />
+                        <ui:ThumbnailTilePanel IsItemsHost="True" Columns="6" Spacing="6" />
                     </ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate DataType="model:TopStreamResult">
                         <Grid>
-                            <controls:Tile x:Name="StreamTile" Style="{StaticResource StreamTile}" cal:Message.Attach="[Click] = [OpenStream($dataContext)]"
-                                           Height="120" Width="Auto" Margin="3" HorizontalAlignment="Stretch">
-                                <controls:Tile.ContextMenu>
+                            <Button Style="{StaticResource StreamTile}" AutomationProperties.Name="{Binding LivestreamModel.DisplayName}"
+                                    cal:Message.Attach="[Click] = [OpenStream($dataContext)]">
+                                <Button.ContextMenu>
                                     <!-- 'Action.TargetWithoutContext' allows us to use to the view model as the datacontext rather than the individual item -->
                                     <ContextMenu Style="{StaticResource CompactContextMenuStyle}"
                                                  cal:Action.TargetWithoutContext="{Binding Source={x:Reference Items}, Path=DataContext}">
@@ -78,51 +83,46 @@
                                                   IsChecked="{Binding LivestreamModel.DontNotify, Converter={StaticResource InvertedBoolenConverter}}"
                                                   ToolTip="Untick this to prevent popup notifications about this stream coming online (if being followed) or showing up as a popular stream"/>
                                     </ContextMenu>
-                                </controls:Tile.ContextMenu>
-                                <controls:Tile.Content>
-                                    <Grid Width="130">
+                                </Button.ContextMenu>
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="*" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+
+                                    <Image Grid.Row="0" Grid.RowSpan="3" Source="{Binding LivestreamModel.ThumbnailUrls.Large, IsAsync=True}"
+                                           Stretch="UniformToFill" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                           RenderOptions.BitmapScalingMode="HighQuality" />
+
+                                    <!-- Top: channel name on the left, viewer count and language flag on the right. -->
+                                    <Border Grid.Row="0" Padding="6,4,6,16" IsHitTestVisible="False" Background="{StaticResource ThumbnailTopFade}">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <ContentControl Grid.Column="0" Style="{StaticResource ThumbnailText}" FontSize="13" FontWeight="SemiBold"
+                                                            VerticalAlignment="Center" Content="{Binding LivestreamModel.DisplayName}" />
+                                            <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="6,0,0,0">
+                                                <ContentControl Style="{StaticResource ThumbnailText}" VerticalAlignment="Center"
+                                                                Content="{Binding LivestreamModel.Viewers, Converter={StaticResource ViewerCountConverter}}" />
+                                                <Image Source="{Binding LivestreamModel.BroadcasterLanguage, Converter={StaticResource CountryIdToFlagImageSourceConverter}}"
+                                                       Stretch="None" VerticalAlignment="Center" Margin="5,0,0,0" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+
+                                    <!-- Bottom: stream title and game. -->
+                                    <Border Grid.Row="2" Padding="6,16,6,4" IsHitTestVisible="False" Background="{StaticResource ThumbnailBottomFade}">
                                         <StackPanel>
-                                            <TextBlock Text="{Binding LivestreamModel.DisplayName}" />
-                                            <TextBlock Text="{Binding LivestreamModel.Description}" TextTrimming="CharacterEllipsis"
-                                                       ToolTip="{Binding LivestreamModel.Description}"
-                                                       MaxHeight="20" />
-                                            <TextBlock Text="{Binding LivestreamModel.Game}" ToolTip="{Binding LivestreamModel.Game}" MaxHeight="20" />
-                                            <!-- Blank spacer -->
-                                            <TextBlock />
-                                            <TextBlock Text="{Binding LivestreamModel.Viewers, StringFormat={}Viewers: {0}}" />
-                                            <TextBlock HorizontalAlignment="Center" FontWeight="Bold">
-                                                <TextBlock.Style>
-                                                    <Style TargetType="{x:Type TextBlock}">
-                                                        <Style.Triggers>
-                                                            <DataTrigger Binding="{Binding IsMonitored}" Value="True">
-                                                                <Setter Property="Text" Value="FOLLOWING" />
-                                                            </DataTrigger>
-                                                        </Style.Triggers>
-                                                    </Style>
-                                                </TextBlock.Style>
-                                            </TextBlock>
+                                            <ContentControl Style="{StaticResource ThumbnailText}" FontSize="13" FontWeight="SemiBold"
+                                                            Content="{Binding LivestreamModel.Description, Converter={StaticResource SingleLineTextConverter}}" />
+                                            <ContentControl Style="{StaticResource ThumbnailText}" Content="{Binding LivestreamModel.Game}" />
                                         </StackPanel>
-                                        <Image Source="{Binding LivestreamModel.BroadcasterLanguage, Converter={StaticResource CountryIdToFlagImageSourceConverter}}"
-                                               Stretch="None" HorizontalAlignment="Right" VerticalAlignment="Top" >
-                                            <Image.ToolTip>
-                                                <ToolTip>
-                                                    <!-- I'd do this inline with a stringformat off the tooltip binding but that doesn't work for some reason -->
-                                                    <TextBlock>
-                                                        Broadcast Language: <Run Text="{Binding LivestreamModel.BroadcasterLanguage}" />
-                                                    </TextBlock>
-                                                </ToolTip>
-                                            </Image.ToolTip>
-                                        </Image>
-                                    </Grid>
-                                </controls:Tile.Content>
-                            </controls:Tile>
-                            <Popup IsOpen="{Binding ElementName=StreamTile, Path=IsMouseOver, Mode=OneWay, UpdateSourceTrigger=PropertyChanged}"
-                                   AllowsTransparency="True" PopupAnimation="Slide"
-                                   HorizontalOffset="-35" VerticalOffset="0">
-                                <Border BorderThickness="2" BorderBrush="Black">
-                                    <Image Margin="0" Source="{Binding LivestreamModel.ThumbnailUrls.Large, IsAsync=True}" MaxHeight="360" MaxWidth="640" />
-                                </Border>
-                            </Popup>
+                                    </Border>
+                                </Grid>
+                            </Button>
                             <controls:ProgressRing IsActive="{Binding IsBusy}" IsLarge="True" VerticalAlignment="Center" HorizontalAlignment="Center" />
                         </Grid>
                     </DataTemplate>
