@@ -294,7 +294,8 @@ namespace Livestream.Monitor.WPF.Model
         {
             if (text == null) return;
 
-            OnUIThread(() => output.MessageText += Environment.NewLine + text);
+            // A player can write output for hours; keep the launch lines and the most recent output only.
+            OnUIThread(() => output.MessageText = OutputLog.AppendLine(output.MessageText, text));
         }
 
         private static void OnUIThread(Action action)
