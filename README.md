@@ -12,13 +12,16 @@ The UI layout was influenced by [Skadi](https://github.com/s1mpl3x/skadi) which 
 ## .NET Framework 4.8 build
 This branch backports the app to .NET Framework 4.8. It is based on the last upstream commit with the WPF interface, plus later upstream fixes to the shared code. It does not include the Direct2D interface or the self-updater, and it does not check for new versions.
 
-## Unique 2.31 Features
+## 2.31 Features & Fixes
 - VOD browser and Top Streams show visual previews. Top Streams tiles update accurately.
 - Previews are kept in memory as their downloaded JPEG files, and decoded situationally. Economic caching.
 - The app frees unused memory on minimize, and when a stream or VOD has been handed to the player.
 - Both pages show a fixed grid of 30 tiles (six by five), sized to fit the window. Hover preview popups removed from both.
+- Persistently checks Favorites list so notifications will fire regardless of which menu is up.
+- Top Streams refreshes seamlessly unless manually triggered.
+- Mouse engagement delays refresh, it doesn't skip it.
 
-## Unique 2.30 Features
+## 2.30 Features
 - Windows snapping and tiling work: maximize button, title bar double-click, edge drag, `Win` + arrows.
 - Window reopens with saved size, position and maximized state.
 - Left-click on Top Streams tile opens stream. Follow/Unfollow moved to right-click menu.
@@ -27,7 +30,7 @@ This branch backports the app to .NET Framework 4.8. It is based on the last ups
 - App now keeps all settings and logs in AppData.
 - Player commands entered by name only (for example `streamlink`) are looked up in the program folder, App Paths and PATH, no longer in the data folder. Commands entered with a path work as before.
 
-## Unique 2.30 Bug Fixes
+## 2.30 Bug Fixes
 - Popular stream alerts no longer stop their watcher.
 - Muted YouTube channels stay muted.
 - Top Streams notification toggle also updates followed stream.
