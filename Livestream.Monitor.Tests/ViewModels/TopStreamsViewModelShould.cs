@@ -114,6 +114,34 @@ public class TopStreamsViewModelShould
     }
 
     [Fact]
+    public async Task GoBackToTheFirstPageWhenTheGameFilterChanges()
+    {
+        const string Game = "Example game";
+        var provider = Substitute.For<IApiClient>();
+        provider.IsAuthorized.Returns(true);
+        provider.HasTopStreamGameFilterSupport.Returns(true);
+        provider.GetKnownGameNames(Arg.Any<string>()).Returns(new List<KnownGame> { new() { GameName = Game } });
+        var filteredRequest = new TaskCompletionSource<TopStreamQuery>(TaskCreationOptions.RunContinuationsAsynchronously);
+        provider.GetTopStreams(Arg.Any<TopStreamQuery>()).Returns(call =>
+        {
+            var query = call.Arg<TopStreamQuery>();
+            if (query.GameName == Game) filteredRequest.TrySetResult(query);
+            return new TopStreamsResponse();
+        });
+        var streams = Substitute.For<IMonitorStreamsModel>();
+        streams.Livestreams.Returns(new ObservableList<LivestreamModel>());
+        var viewModel = Create(provider, streams);
+        await ((IActivate)viewModel).ActivateAsync(CancellationToken.None);
+        viewModel.Page = 3;
+
+        viewModel.GameName = Game;
+
+        var query = await filteredRequest.Task.WaitAsync(SuggestionTimeout);
+        Assert.Equal(0, query.Skip);
+        Assert.Equal(1, viewModel.Page);
+    }
+
+    [Fact]
     public async Task KeepOnlyTheLatestTopStreamResponse()
     {
         var provider = Substitute.For<IApiClient>();

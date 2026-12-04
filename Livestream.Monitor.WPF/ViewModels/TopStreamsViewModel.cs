@@ -514,6 +514,8 @@ namespace Livestream.Monitor.WPF.ViewModels
             if (string.IsNullOrWhiteSpace(GameName) && PossibleGameNames.Count == 0) InitializeKnownGames();
             else if (!PossibleGameNames.Any(game => game.IsEqualTo(GameName))) UpdatePossibleGameNames();
 
+            // A new filter gives a new list, so it starts from its top.
+            Page = 1;
             MovePage();
         }
 
