@@ -19,7 +19,7 @@ namespace Livestream.Monitor.WPF.Core.UI
             if (e == null) return;
 
             // The combo box first puts a suggestion chosen with the arrow keys into its text, so apply afterwards.
-            if (e.Key == Key.Enter) AfterInput(e, apply);
+            if (e.Key == Key.Enter) AfterInput(e, () => { CommitShownText(e); apply(); });
             else if (e.Key == Key.Escape) cancel();
         }
 
@@ -36,6 +36,27 @@ namespace Livestream.Monitor.WPF.Core.UI
         {
             var dispatcher = (e.Source as DispatcherObject)?.Dispatcher ?? Dispatcher.CurrentDispatcher;
             dispatcher.BeginInvoke(action, DispatcherPriority.Input);
+        }
+
+        /// <summary>
+        /// Text search completes a typed prefix only in the edit field ("Fort" shows as "Fortnite"); the combo box's
+        /// bound Text keeps the typed part until something else syncs it. Enter applies what the box shows.
+        /// </summary>
+        private static void CommitShownText(RoutedEventArgs e)
+        {
+            var box = FindComboBox(e.OriginalSource as DependencyObject);
+            if (box == null || !box.IsEditable) return;
+
+            if (box.Template?.FindName("PART_EditableTextBox", box) is TextBox editField && editField.Text != box.Text)
+                box.SetCurrentValue(ComboBox.TextProperty, editField.Text);
+        }
+
+        private static ComboBox FindComboBox(DependencyObject element)
+        {
+            while (element != null && !(element is ComboBox))
+                element = element is Visual ? VisualTreeHelper.GetParent(element) : LogicalTreeHelper.GetParent(element);
+
+            return element as ComboBox;
         }
 
         private static bool IsInSuggestion(DependencyObject element)
