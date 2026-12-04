@@ -24,7 +24,7 @@ This branch backports the app to .NET Framework 4.8. It is based on the last ups
 - Top Streams language filter next to the game filter (Twitch): type a language name, the choice is saved.
 - Game and language filters apply on Enter or when a suggestion is picked, and go back to page 1. Escape shows the filter in use.
 - Correct flags for Greek, Filipino, Chinese and Chinese (Hong Kong) streams.
-- Input fields only reload the streams when applied with Enter key. Streams don't auto-reload anymore.
+- Input fields only reload the streams when applied with Enter key or selected. Auto-reload is gone.
 
 ## 2.30 Features
 - Windows snapping and tiling work: maximize button, title bar double-click, edge drag, `Win` + arrows.
