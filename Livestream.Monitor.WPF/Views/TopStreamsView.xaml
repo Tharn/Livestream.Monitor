@@ -107,7 +107,7 @@
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
-                                        <ContentControl Grid.Column="0" Style="{StaticResource ThumbnailText}" FontSize="13" FontWeight="SemiBold"
+                                        <ContentControl Grid.Column="0" Style="{StaticResource ThumbnailText}" FontSize="13"
                                                         VerticalAlignment="Center" Content="{Binding LivestreamModel.DisplayName}" />
                                         <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="6,0,0,0">
                                             <ContentControl Style="{StaticResource ThumbnailText}" VerticalAlignment="Center"
@@ -118,12 +118,12 @@
                                     </Grid>
                                 </Border>
 
-                                <!-- Bottom: stream title and game. -->
+                                <!-- Bottom: game, then the stream title along the bottom edge. -->
                                 <Border Grid.Row="2" Padding="6,16,6,4" IsHitTestVisible="False" Background="{StaticResource ThumbnailBottomFade}">
                                     <StackPanel>
-                                        <ContentControl Style="{StaticResource ThumbnailText}" FontSize="13" FontWeight="SemiBold"
-                                                        Content="{Binding LivestreamModel.Description, Converter={StaticResource SingleLineTextConverter}}" />
                                         <ContentControl Style="{StaticResource ThumbnailText}" Content="{Binding LivestreamModel.Game}" />
+                                        <ContentControl Style="{StaticResource ThumbnailText}" FontSize="13"
+                                                        Content="{Binding LivestreamModel.Description, Converter={StaticResource SingleLineTextConverter}}" />
                                     </StackPanel>
                                 </Border>
                             </Grid>
