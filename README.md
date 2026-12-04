@@ -3,7 +3,7 @@
 A Windows GUI to monitor livestreams from multiple platforms written in .NET.\
 Supports **Twitch**, **YouTube** and **Kick**.
 
-Tiny 2MB app, very manageable memory cost compared to other visual livestream browsers.\
+Tiny app with very manageable memory cost compared to other visual livestream browsers.\
 Leverages [streamlink](https://streamlink.github.io/) or [yt-dlp](https://github.com/yt-dlp/yt-dlp) to launch livestreams through your own video player (VLC, MPC-HC, etc).
 
 <img width="2560" height="1400" alt="lm2 31 10" src="https://github.com/user-attachments/assets/5d588a81-160a-4ff6-af2a-a49141315593" />
