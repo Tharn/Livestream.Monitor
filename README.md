@@ -1,7 +1,7 @@
 
 # Livestream Monitor .NET 4.8 Edition
-A Windows GUI to monitor livestreams from multiple platforms written in .NET.
-Supports **Twitch**, **YouTube** and **Kick**.
+A Windows GUI to monitor livestreams from multiple platforms written in .NET.\
+Supports **Twitch**, **YouTube** and **Kick**.\
 Tiny 2MB app, very manageable memory cost compared to other visual stream browsers.
 
 Leverages [streamlink](https://streamlink.github.io/) or [yt-dlp](https://github.com/yt-dlp/yt-dlp) to launch livestreams through your own video player (VLC, MPC-HC, etc).
