@@ -2,7 +2,7 @@
 A Windows GUI to monitor livestreams from multiple platforms written in .NET.\
 Supports **Twitch**, **YouTube** and **Kick**.
 
-Leverages [streamlink](https://streamlink.github.io/) or [yt-dlp](https://github.com/yt-dlp/yt-dlp)to launch livestreams through your own video player (VLC, MPC-HC, etc.).\
+Leverages [streamlink](https://streamlink.github.io/) or [yt-dlp](https://github.com/yt-dlp/yt-dlp) to launch livestreams through your own video player (VLC, MPC-HC, etc.).\
 
 ![image](https://github.com/user-attachments/assets/32f00e83-1760-455f-9346-1e167bf9e367)
 
@@ -49,6 +49,7 @@ This branch backports the app to .NET Framework 4.8. It is based on the last ups
 - Tray icon is also removed when the application exits by any other route.
 - Notifications no longer bring the main window to the foreground. Cleaned up a notification workaround.
 - Player output window no longer grows without limit. It keeps the launch lines and the last 500 lines of output.
+
 
 <details>
 <summary>Old version Features, Customizations, FAQ etc.</summary>
