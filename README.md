@@ -53,6 +53,7 @@ This branch backports the app to .NET Framework 4.8. It is based on the last ups
 
 <details>
 <summary>Old version Features, Customizations, FAQ etc.</summary>
+ 
 ## General Features
 * Add your favourite livestreams to be monitored from **Twitch**, **YouTube** or **Kick** by their channel names (end part of the url)
   * Import your existing Twitch follow list via the Import button to get up and running quickly.
