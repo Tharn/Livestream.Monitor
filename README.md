@@ -5,6 +5,7 @@ Supports **Twitch**, **YouTube** and **Kick**.
 
 Leverages [streamlink](https://streamlink.github.io/) or [yt-dlp](https://github.com/yt-dlp/yt-dlp) to launch livestreams through your own video player (VLC, MPC-HC, etc).
 
+<img width="2560" height="1400" alt="lm2 31 10" src="https://github.com/user-attachments/assets/5d588a81-160a-4ff6-af2a-a49141315593" />
 <img width="818" height="500" alt="composite" src="https://github.com/user-attachments/assets/80acffa9-c00f-40d1-9eb3-db65b9f914ad" />
 
 The UI layout was influenced by [Skadi](https://github.com/s1mpl3x/skadi) which is a Java GUI for livestreamer/streamlink.
