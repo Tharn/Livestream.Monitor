@@ -2,8 +2,7 @@
 A Windows GUI to monitor livestreams from multiple platforms written in .NET.\
 Supports **Twitch**, **YouTube** and **Kick**.
 
-Leverages [streamlink](https://streamlink.github.io/) to launch livestreams through your own video player (VLC, MPC-HC, etc.).\
-You can install this on Win10/11 via cmd prompt or powershell `winget install Streamlink`
+Leverages [streamlink](https://streamlink.github.io/) or [yt-dlp](https://github.com/yt-dlp/yt-dlp)to launch livestreams through your own video player (VLC, MPC-HC, etc.).\
 
 ![image](https://github.com/user-attachments/assets/32f00e83-1760-455f-9346-1e167bf9e367)
 
