@@ -15,6 +15,7 @@ namespace Livestream.Monitor.Model.ApiClients
         public bool HasVodViewerSupport { get; }
         public bool HasTopStreamsSupport { get; }
         public bool HasTopStreamGameFilterSupport { get; }
+        public bool HasTopStreamLanguageFilterSupport { get; }
         public bool HasFollowedChannelsQuerySupport { get; }
         public bool IsAuthorized { get; }
         public bool CanAuthorizeWithoutUserInput => true;

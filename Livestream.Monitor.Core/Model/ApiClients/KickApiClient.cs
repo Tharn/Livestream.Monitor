@@ -47,6 +47,8 @@ public class KickApiClient : IApiClient
     public bool HasVodViewerSupport => false;
     public bool HasTopStreamsSupport => true;
     public bool HasTopStreamGameFilterSupport => false;
+
+    public bool HasTopStreamLanguageFilterSupport => false;
     public bool HasFollowedChannelsQuerySupport => false;
     public bool IsAuthorized { get; private set; }
     public bool CanAuthorizeWithoutUserInput => true;

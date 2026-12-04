@@ -50,6 +50,13 @@
                       IsEditable="True" IsTextSearchEnabled="True" IsTextSearchCaseSensitive="False"
                       cal:Message.Attach="[Event DropDownOpened] = [Action DropDownOpened($source)]"
                       IsEnabled="{Binding SelectedApiClient.HasTopStreamGameFilterSupport}"/>
+            <TextBlock Text="Language" />
+            <ComboBox ItemsSource="{Binding LanguageNames}" Text="{Binding LanguageName, UpdateSourceTrigger=PropertyChanged}"
+                      Width="150" Margin="3" ToolTip="Show only streams in this language. Type the start of a language name to complete it."
+                      controls:TextBoxHelper.Watermark="All languages"
+                      IsEditable="True" IsTextSearchEnabled="True" IsTextSearchCaseSensitive="False"
+                      cal:Message.Attach="[Event DropDownOpened] = [Action DropDownOpened($source)]; [Event LostFocus] = [Action LanguageBoxLeft]"
+                      IsEnabled="{Binding SelectedApiClient.HasTopStreamLanguageFilterSupport}"/>
             <Button x:Name="RefreshItems" Content="{StaticResource RefreshButtonText}" FontWeight="ExtraBold" Margin="2" ToolTip="Refresh Top Streams" />
         </StackPanel>
 

@@ -56,6 +56,8 @@ namespace Livestream.Monitor.Model.ApiClients
 
         public bool HasTopStreamGameFilterSupport => true;
 
+        public bool HasTopStreamLanguageFilterSupport => true;
+
         public bool HasFollowedChannelsQuerySupport => true;
 
         public bool IsAuthorized => settingsHandler.Settings.Twitch.IsAuthTokenSet || settingsHandler.Settings.Twitch.PassthroughClientId;
@@ -354,11 +356,13 @@ namespace Livestream.Monitor.Model.ApiClients
                 var gameId = await GetGameIdByName(topStreamQuery.GameName);
                 if (gameId != null) query.GameIds.Add(gameId);
             }
+            if (!string.IsNullOrWhiteSpace(topStreamQuery.Language)) query.Languages.Add(topStreamQuery.Language);
 
             var topStreams = await twitchTvHelixClient.GetStreams(query);
             var nextPageKeyLookup = new TopStreamQuery()
             {
                 GameName = topStreamQuery.GameName,
+                Language = topStreamQuery.Language,
                 Skip = topStreamQuery.Skip + topStreamQuery.Take,
                 Take = topStreamQuery.Take
             };

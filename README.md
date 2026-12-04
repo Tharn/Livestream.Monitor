@@ -21,6 +21,8 @@ This branch backports the app to .NET Framework 4.8. It is based on the last ups
 - Notification fix. Favorites list refreshes regardless of which menu is active. 
 - Top Streams refresh seamlessly unless manually triggered.
 - Mouse engagement delays the next refresh, it doesn't skip it.
+- Top Streams language filter next to the game filter (Twitch): type a language name, the choice is saved. Changing either filter goes back to page 1.
+- Correct flags for Greek, Filipino, Chinese and Chinese (Hong Kong) streams.
 
 ## 2.30 Features
 - Windows snapping and tiling work: maximize button, title bar double-click, edge drag, `Win` + arrows.
@@ -50,7 +52,7 @@ This branch backports the app to .NET Framework 4.8. It is based on the last ups
 ## General Features
 * Add your favourite livestreams to be monitored from **Twitch**, **YouTube** or **Kick** by their channel names (end part of the url)
   * Import your existing Twitch follow list via the Import button to get up and running quickly.
-* View **Top Streams** for Twitch and Kick. Filter Twitch top streams by category (Kick support coming soon).
+* View **Top Streams** for Twitch and Kick. Filter Twitch top streams by category and language (Kick support coming soon).
   * Click a stream tile to watch it. Right click to follow or unfollow the channel, among other options.
 * **VOD browser** to see previously recorded broadcasts/uploads for supported platforms.
   * You don't have to be monitoring channels to view their VODs.

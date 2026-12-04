@@ -41,6 +41,8 @@ namespace Livestream.Monitor.Model.ApiClients
 
         public bool HasTopStreamGameFilterSupport => false;
 
+        public bool HasTopStreamLanguageFilterSupport => false;
+
         public bool HasFollowedChannelsQuerySupport => false;
 
         public bool IsAuthorized => true;

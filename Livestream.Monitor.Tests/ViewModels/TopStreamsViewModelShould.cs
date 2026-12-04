@@ -141,6 +141,65 @@ public class TopStreamsViewModelShould
         Assert.Equal(1, viewModel.Page);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task SendTheSavedLanguageOnlyWhenTheProviderSupportsIt(bool supportsLanguageFilter)
+    {
+        var provider = Substitute.For<IApiClient>();
+        provider.IsAuthorized.Returns(true);
+        provider.HasTopStreamLanguageFilterSupport.Returns(supportsLanguageFilter);
+        provider.GetTopStreams(Arg.Any<TopStreamQuery>()).Returns(new TopStreamsResponse());
+        var streams = Substitute.For<IMonitorStreamsModel>();
+        streams.Livestreams.Returns(new ObservableList<LivestreamModel>());
+        var settings = Substitute.For<ISettingsHandler>();
+        settings.Settings.Returns(new Settings { TopStreamsLanguage = "de" });
+        var viewModel = Create(provider, streams, settings: settings);
+        await ((IActivate)viewModel).ActivateAsync(CancellationToken.None);
+
+        await viewModel.RefreshItems();
+
+        var expectedLanguage = supportsLanguageFilter ? "de" : null;
+        await provider.Received(1).GetTopStreams(Arg.Is<TopStreamQuery>(query => query.Language == expectedLanguage));
+        Assert.Equal("German", viewModel.LanguageName);
+    }
+
+    [Fact]
+    public async Task SaveAChosenLanguageAndGoBackToTheFirstPage()
+    {
+        var provider = Substitute.For<IApiClient>();
+        provider.IsAuthorized.Returns(true);
+        provider.HasTopStreamLanguageFilterSupport.Returns(true);
+        var filteredRequest = new TaskCompletionSource<TopStreamQuery>(TaskCreationOptions.RunContinuationsAsynchronously);
+        provider.GetTopStreams(Arg.Any<TopStreamQuery>()).Returns(call =>
+        {
+            var query = call.Arg<TopStreamQuery>();
+            if (query.Language == "el") filteredRequest.TrySetResult(query);
+            return new TopStreamsResponse();
+        });
+        var streams = Substitute.For<IMonitorStreamsModel>();
+        streams.Livestreams.Returns(new ObservableList<LivestreamModel>());
+        var settings = Substitute.For<ISettingsHandler>();
+        settings.Settings.Returns(new Settings());
+        var viewModel = Create(provider, streams, settings: settings);
+        await ((IActivate)viewModel).ActivateAsync(CancellationToken.None);
+        viewModel.Page = 3;
+
+        viewModel.LanguageName = "gre";
+        viewModel.LanguageName = "greek";
+
+        var query = await filteredRequest.Task.WaitAsync(SuggestionTimeout);
+        Assert.Equal(0, query.Skip);
+        Assert.Equal(1, viewModel.Page);
+        Assert.Equal("el", settings.Settings.TopStreamsLanguage);
+        settings.Received(1).SaveSettings();
+
+        viewModel.LanguageName = "Gr";
+        viewModel.LanguageBoxLeft();
+
+        Assert.Equal("Greek", viewModel.LanguageName);
+    }
+
     [Fact]
     public async Task KeepOnlyTheLatestTopStreamResponse()
     {
@@ -469,13 +528,17 @@ public class TopStreamsViewModelShould
         await provider.DidNotReceive().GetTopStreams(Arg.Any<TopStreamQuery>());
     }
 
-    private static TopStreamsViewModel Create(IApiClient provider, IMonitorStreamsModel streams, INavigationService navigation = null)
+    private static TopStreamsViewModel Create(
+        IApiClient provider, IMonitorStreamsModel streams, INavigationService navigation = null, ISettingsHandler settings = null)
     {
         provider.HasTopStreamsSupport.Returns(true);
         var factory = Substitute.For<IApiClientFactory>();
         factory.GetAll().Returns([provider]);
-        var settings = Substitute.For<ISettingsHandler>();
-        settings.Settings.Returns(new Settings());
+        if (settings == null)
+        {
+            settings = Substitute.For<ISettingsHandler>();
+            settings.Settings.Returns(new Settings());
+        }
         var launcher = new StreamLauncher(settings, Substitute.For<IWindowManager>());
 
         return new TopStreamsViewModel(

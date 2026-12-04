@@ -11,11 +11,14 @@ namespace ExternalAPIs
 
         public string GameName { get; set; }
 
+        /// <summary>Language code of the streams to list, or null for every language.</summary>
+        public string Language { get; set; }
+
         public bool Equals(TopStreamQuery other)
         {
             if (ReferenceEquals(null, other)) return false;
             if (ReferenceEquals(this, other)) return true;
-            return base.Equals(other) && GameName == other.GameName;
+            return base.Equals(other) && GameName == other.GameName && Language == other.Language;
         }
 
         public override bool Equals(object obj)
@@ -30,7 +33,8 @@ namespace ExternalAPIs
         {
             unchecked
             {
-                return (base.GetHashCode() * 397) ^ (GameName != null ? GameName.GetHashCode() : 0);
+                var hashCode = (base.GetHashCode() * 397) ^ (GameName != null ? GameName.GetHashCode() : 0);
+                return (hashCode * 397) ^ (Language != null ? Language.GetHashCode() : 0);
             }
         }
     }

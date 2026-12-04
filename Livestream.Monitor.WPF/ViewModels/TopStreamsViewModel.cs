@@ -41,6 +41,7 @@ namespace Livestream.Monitor.WPF.ViewModels
         private bool autoRefreshDue;
         private bool hasNextPage;
         private int gameFilterGeneration;
+        private int languageFilterGeneration;
         private int queryGeneration;
 
         #region Design time constructor
@@ -72,6 +73,8 @@ namespace Livestream.Monitor.WPF.ViewModels
             // Restarted after every load, so the shown page is reloaded one polling interval after it was last loaded.
             autoRefreshTimer = new DispatcherTimer { Interval = Constants.RefreshPollingTime };
             autoRefreshTimer.Tick += OnAutoRefreshTick;
+
+            LanguageName = StreamLanguages.NameOf(LanguageCode);
 
             PropertyChanged += (sender, args) =>
             {
@@ -112,6 +115,26 @@ namespace Livestream.Monitor.WPF.ViewModels
                 var generation = ++gameFilterGeneration;
                 NotifyOfPropertyChange(() => GameName);
                 if (IsActive) _ = ApplyGameFilterChange(generation);
+            }
+        }
+
+        /// <summary>The names offered in the language box: "All languages", then every language by name.</summary>
+        public IReadOnlyList<string> LanguageNames => StreamLanguages.Names;
+
+        /// <summary>
+        /// The text of the language box. A full language name (or "All languages", or nothing) becomes the filter after
+        /// a short pause and is saved; other text, such as a partly typed name, leaves the filter as it is.
+        /// </summary>
+        public string LanguageName
+        {
+            get;
+            set
+            {
+                if (value == field) return;
+                field = value;
+                var generation = ++languageFilterGeneration;
+                NotifyOfPropertyChange(() => LanguageName);
+                if (IsActive) _ = ApplyLanguageFilterChange(generation);
             }
         }
 
@@ -223,6 +246,12 @@ namespace Livestream.Monitor.WPF.ViewModels
             }
 
             topStreamResult.IsBusy = false;
+        }
+
+        /// <summary>Leaving the language box shows the name of the filter in use, dropping text that matches no language.</summary>
+        public void LanguageBoxLeft()
+        {
+            LanguageName = StreamLanguages.NameOf(LanguageCode);
         }
 
         // HACK to avoid combobox auto selecting all text on opening, resulting in the user deleting what they just typed
@@ -437,6 +466,7 @@ namespace Livestream.Monitor.WPF.ViewModels
                 var topStreamsQuery = new TopStreamQuery
                 {
                     GameName = provider.HasTopStreamGameFilterSupport ? GameName : null,
+                    Language = provider.HasTopStreamLanguageFilterSupport ? LanguageCode : null,
                     Skip = (Page - 1) * ItemsPerPage,
                     Take = ItemsPerPage,
                 };
@@ -513,6 +543,24 @@ namespace Livestream.Monitor.WPF.ViewModels
 
             if (string.IsNullOrWhiteSpace(GameName) && PossibleGameNames.Count == 0) InitializeKnownGames();
             else if (!PossibleGameNames.Any(game => game.IsEqualTo(GameName))) UpdatePossibleGameNames();
+
+            // A new filter gives a new list, so it starts from its top.
+            Page = 1;
+            MovePage();
+        }
+
+        // The saved filter, or null for every language; a saved code that is no longer known means every language.
+        private string LanguageCode => StreamLanguages.FindByCode(settingsHandler.Settings?.TopStreamsLanguage)?.Code;
+
+        private async Task ApplyLanguageFilterChange(int generation)
+        {
+            // Text search completes the name while typing, so wait until the user stops before reloading.
+            await Task.Delay(GameFilterDelayMilliseconds);
+            if (!IsActive || generation != languageFilterGeneration) return;
+            if (!StreamLanguages.TryParse(LanguageName, out var code) || code == LanguageCode) return;
+
+            settingsHandler.Settings.TopStreamsLanguage = code;
+            settingsHandler.SaveSettings();
 
             // A new filter gives a new list, so it starts from its top.
             Page = 1;

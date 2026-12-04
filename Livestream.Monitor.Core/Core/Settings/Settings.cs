@@ -172,6 +172,13 @@ namespace Livestream.Monitor.Core.Settings
             set => Set(ref field, value);
         } = ThumbnailGridSize.Grid6x5;
 
+        /// <summary>Language code of the Top Streams language filter, or null for every language.</summary>
+        public string TopStreamsLanguage
+        {
+            get;
+            set => Set(ref field, value);
+        }
+
         public TwitchSettings Twitch
         {
             get;

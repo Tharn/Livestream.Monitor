@@ -19,6 +19,8 @@ namespace Livestream.Monitor.Model.ApiClients
 
         bool HasTopStreamGameFilterSupport { get; }
 
+        bool HasTopStreamLanguageFilterSupport { get; }
+
         bool HasFollowedChannelsQuerySupport { get; }
 
         /// <summary> Check if the user is authorized to interact with this api </summary>
