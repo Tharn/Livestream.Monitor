@@ -1,10 +1,11 @@
+
 # Livestream Monitor .NET 4.8 Edition
 A Windows GUI to monitor livestreams from multiple platforms written in .NET.\
 Supports **Twitch**, **YouTube** and **Kick**.
 
 Leverages [streamlink](https://streamlink.github.io/) or [yt-dlp](https://github.com/yt-dlp/yt-dlp) to launch livestreams through your own video player (VLC, MPC-HC, etc).
 
-![image](https://github.com/user-attachments/assets/32f00e83-1760-455f-9346-1e167bf9e367)
+<img width="818" height="500" alt="composite" src="https://github.com/user-attachments/assets/80acffa9-c00f-40d1-9eb3-db65b9f914ad" />
 
 The UI layout was influenced by [Skadi](https://github.com/s1mpl3x/skadi) which is a Java GUI for livestreamer/streamlink.
 
