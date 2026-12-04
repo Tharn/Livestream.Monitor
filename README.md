@@ -51,6 +51,8 @@ This branch backports the app to .NET Framework 4.8. It is based on the last ups
 - Notifications no longer bring the main window to the foreground. Cleaned up a notification workaround.
 - Player output window no longer grows without limit. It keeps the launch lines and the last 500 lines of output.
 
+<details>
+<summary>Old version Features, Customizations, FAQ etc.</summary>
 ## General Features
 * Add your favourite livestreams to be monitored from **Twitch**, **YouTube** or **Kick** by their channel names (end part of the url)
   * Import your existing Twitch follow list via the Import button to get up and running quickly.
@@ -133,3 +135,4 @@ Now you should be able to use the VOD browser screen in the app to launch any Yo
 #### My <platform> auth token is invalid, how can I fix this?
 
 Open `settings.json` (located in `%LocalAppData%\Livestream Monitor`), delete your token, and relaunch the app to reauthorize.
+</details>
