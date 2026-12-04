@@ -25,7 +25,8 @@ namespace Livestream.Monitor.WPF.ViewModels
 {
     public class TopStreamsViewModel : PagingConductor<TopStreamResult>
     {
-        private const int GameFilterDelayMilliseconds = 250;
+        // Pause in typing before game suggestions are looked up.
+        private const int GameSuggestionDelayMilliseconds = 250;
 
         // How soon a held-back automatic refresh checks again whether it may run.
         private static readonly TimeSpan HeldRetryDelay = TimeSpan.FromSeconds(1);
@@ -41,7 +42,7 @@ namespace Livestream.Monitor.WPF.ViewModels
         private bool autoRefreshDue;
         private bool hasNextPage;
         private int gameFilterGeneration;
-        private int languageFilterGeneration;
+        private string appliedGameName;
         private int queryGeneration;
 
         #region Design time constructor
@@ -105,6 +106,10 @@ namespace Livestream.Monitor.WPF.ViewModels
             }
         }
 
+        /// <summary>
+        /// The text of the game box. Typing only updates the suggestions; Enter or picking a suggestion applies it
+        /// (<see cref="ApplyGameFilter"/>).
+        /// </summary>
         public string GameName
         {
             get;
@@ -114,7 +119,7 @@ namespace Livestream.Monitor.WPF.ViewModels
                 field = value;
                 var generation = ++gameFilterGeneration;
                 NotifyOfPropertyChange(() => GameName);
-                if (IsActive) _ = ApplyGameFilterChange(generation);
+                if (IsActive) _ = UpdateGameSuggestionsAfterTyping(generation);
             }
         }
 
@@ -122,20 +127,13 @@ namespace Livestream.Monitor.WPF.ViewModels
         public IReadOnlyList<string> LanguageNames => StreamLanguages.Names;
 
         /// <summary>
-        /// The text of the language box. A full language name (or "All languages", or nothing) becomes the filter after
-        /// a short pause and is saved; other text, such as a partly typed name, leaves the filter as it is.
+        /// The text of the language box. Enter or picking a language applies it (<see cref="ApplyLanguageFilter"/>);
+        /// until then, and when it matches no language, it may differ from the filter in use.
         /// </summary>
         public string LanguageName
         {
             get;
-            set
-            {
-                if (value == field) return;
-                field = value;
-                var generation = ++languageFilterGeneration;
-                NotifyOfPropertyChange(() => LanguageName);
-                if (IsActive) _ = ApplyLanguageFilterChange(generation);
-            }
+            set => Set(ref field, value);
         }
 
         public BindableCollection<string> PossibleGameNames
@@ -248,11 +246,51 @@ namespace Livestream.Monitor.WPF.ViewModels
             topStreamResult.IsBusy = false;
         }
 
-        /// <summary>Leaving the language box shows the name of the filter in use, dropping text that matches no language.</summary>
-        public void LanguageBoxLeft()
+        /// <summary>Uses the game box text as the filter (empty for every game) and shows its first page.</summary>
+        public void ApplyGameFilter()
+        {
+            var game = string.IsNullOrWhiteSpace(GameName) ? null : GameName.Trim();
+            if (game == appliedGameName) return;
+
+            appliedGameName = game;
+            ShowFirstPage();
+        }
+
+        /// <summary>Puts the game filter in use back into the game box.</summary>
+        public void CancelGameFilterEdit()
+        {
+            GameName = appliedGameName ?? string.Empty;
+        }
+
+        /// <summary>
+        /// Uses the language box text as the filter when it names a language (or "All languages", or nothing), saves
+        /// it and shows its first page. Other text stays in the box and changes nothing.
+        /// </summary>
+        public void ApplyLanguageFilter()
+        {
+            if (!StreamLanguages.TryParse(LanguageName, out var code)) return;
+
+            LanguageName = StreamLanguages.NameOf(code);
+            if (code == LanguageCode) return;
+
+            settingsHandler.Settings.TopStreamsLanguage = code;
+            settingsHandler.SaveSettings();
+            ShowFirstPage();
+        }
+
+        /// <summary>Puts the language filter in use back into the language box.</summary>
+        public void CancelLanguageFilterEdit()
         {
             LanguageName = StreamLanguages.NameOf(LanguageCode);
         }
+
+        public void GameBoxKeyDown(KeyEventArgs e) => FilterBoxInput.OnKeyDown(e, ApplyGameFilter, CancelGameFilterEdit);
+
+        public void GameBoxMouseUp(MouseButtonEventArgs e) => FilterBoxInput.OnMouseUp(e, ApplyGameFilter);
+
+        public void LanguageBoxKeyDown(KeyEventArgs e) => FilterBoxInput.OnKeyDown(e, ApplyLanguageFilter, CancelLanguageFilterEdit);
+
+        public void LanguageBoxMouseUp(MouseButtonEventArgs e) => FilterBoxInput.OnMouseUp(e, ApplyLanguageFilter);
 
         // HACK to avoid combobox auto selecting all text on opening, resulting in the user deleting what they just typed
         public void DropDownOpened(object sender)
@@ -450,7 +488,6 @@ namespace Livestream.Monitor.WPF.ViewModels
             if (!IsActive) return;
 
             var generation = ++queryGeneration;
-            var filterGeneration = gameFilterGeneration;
             var provider = SelectedApiClient;
 
             var heldBack = false;
@@ -465,7 +502,7 @@ namespace Livestream.Monitor.WPF.ViewModels
 
                 var topStreamsQuery = new TopStreamQuery
                 {
-                    GameName = provider.HasTopStreamGameFilterSupport ? GameName : null,
+                    GameName = provider.HasTopStreamGameFilterSupport ? appliedGameName : null,
                     Language = provider.HasTopStreamLanguageFilterSupport ? LanguageCode : null,
                     Skip = (Page - 1) * ItemsPerPage,
                     Take = ItemsPerPage,
@@ -520,7 +557,8 @@ namespace Livestream.Monitor.WPF.ViewModels
                 }
             }
 
-            bool IsCurrent() => IsActive && generation == queryGeneration && filterGeneration == gameFilterGeneration;
+            // A filter change starts a new load, so only the latest load counts.
+            bool IsCurrent() => IsActive && generation == queryGeneration;
         }
 
         /// <summary>
@@ -536,36 +574,24 @@ namespace Livestream.Monitor.WPF.ViewModels
             if (results.Count > kept) Items.AddRange(results.Skip(kept));
         }
 
-        private async Task ApplyGameFilterChange(int generation)
+        private async Task UpdateGameSuggestionsAfterTyping(int generation)
         {
-            await Task.Delay(GameFilterDelayMilliseconds);
+            await Task.Delay(GameSuggestionDelayMilliseconds);
             if (!IsActive || generation != gameFilterGeneration) return;
 
             if (string.IsNullOrWhiteSpace(GameName) && PossibleGameNames.Count == 0) InitializeKnownGames();
             else if (!PossibleGameNames.Any(game => game.IsEqualTo(GameName))) UpdatePossibleGameNames();
+        }
 
-            // A new filter gives a new list, so it starts from its top.
+        // A new filter gives a new list, so it starts from its top.
+        private void ShowFirstPage()
+        {
             Page = 1;
             MovePage();
         }
 
         // The saved filter, or null for every language; a saved code that is no longer known means every language.
         private string LanguageCode => StreamLanguages.FindByCode(settingsHandler.Settings?.TopStreamsLanguage)?.Code;
-
-        private async Task ApplyLanguageFilterChange(int generation)
-        {
-            // Text search completes the name while typing, so wait until the user stops before reloading.
-            await Task.Delay(GameFilterDelayMilliseconds);
-            if (!IsActive || generation != languageFilterGeneration) return;
-            if (!StreamLanguages.TryParse(LanguageName, out var code) || code == LanguageCode) return;
-
-            settingsHandler.Settings.TopStreamsLanguage = code;
-            settingsHandler.SaveSettings();
-
-            // A new filter gives a new list, so it starts from its top.
-            Page = 1;
-            MovePage();
-        }
 
         private async void UpdatePossibleGameNames()
         {

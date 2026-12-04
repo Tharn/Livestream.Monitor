@@ -76,6 +76,7 @@ public class TopStreamsViewModelShould
         streams.Livestreams.Returns(new ObservableList<LivestreamModel>());
         var viewModel = Create(provider, streams);
         viewModel.GameName = Game;
+        viewModel.ApplyGameFilter();
         await ((IActivate)viewModel).ActivateAsync(CancellationToken.None);
 
         await viewModel.RefreshItems();
@@ -135,6 +136,7 @@ public class TopStreamsViewModelShould
         viewModel.Page = 3;
 
         viewModel.GameName = Game;
+        viewModel.ApplyGameFilter();
 
         var query = await filteredRequest.Task.WaitAsync(SuggestionTimeout);
         Assert.Equal(0, query.Skip);
@@ -185,19 +187,60 @@ public class TopStreamsViewModelShould
         await ((IActivate)viewModel).ActivateAsync(CancellationToken.None);
         viewModel.Page = 3;
 
+        // A partly typed name stays in the box and changes nothing, even when applied.
         viewModel.LanguageName = "gre";
+        viewModel.ApplyLanguageFilter();
+        Assert.Equal("gre", viewModel.LanguageName);
+        Assert.Null(settings.Settings.TopStreamsLanguage);
+        Assert.Equal(3, viewModel.Page);
+
         viewModel.LanguageName = "greek";
+        viewModel.ApplyLanguageFilter();
 
         var query = await filteredRequest.Task.WaitAsync(SuggestionTimeout);
         Assert.Equal(0, query.Skip);
         Assert.Equal(1, viewModel.Page);
+        Assert.Equal("Greek", viewModel.LanguageName);
         Assert.Equal("el", settings.Settings.TopStreamsLanguage);
         settings.Received(1).SaveSettings();
 
         viewModel.LanguageName = "Gr";
-        viewModel.LanguageBoxLeft();
+        viewModel.CancelLanguageFilterEdit();
 
         Assert.Equal("Greek", viewModel.LanguageName);
+    }
+
+    [Fact]
+    public async Task ApplyTheGameFilterOnlyWhenAsked()
+    {
+        const string Game = "Example game";
+        var provider = Substitute.For<IApiClient>();
+        provider.IsAuthorized.Returns(true);
+        provider.HasTopStreamGameFilterSupport.Returns(true);
+        provider.GetKnownGameNames(Arg.Any<string>()).Returns(new List<KnownGame>());
+        provider.GetTopStreams(Arg.Any<TopStreamQuery>()).Returns(new TopStreamsResponse());
+        var streams = Substitute.For<IMonitorStreamsModel>();
+        streams.Livestreams.Returns(new ObservableList<LivestreamModel>());
+        var viewModel = Create(provider, streams);
+        await ((IActivate)viewModel).ActivateAsync(CancellationToken.None);
+
+        // Typing, even past the suggestion pause, leaves the list alone.
+        viewModel.GameName = "Exam";
+        await Task.Delay(TimeSpan.FromMilliseconds(400));
+        await provider.DidNotReceive().GetTopStreams(Arg.Any<TopStreamQuery>());
+
+        viewModel.GameName = Game;
+        viewModel.ApplyGameFilter();
+        viewModel.ApplyGameFilter();
+        await provider.Received(1).GetTopStreams(Arg.Is<TopStreamQuery>(query => query.GameName == Game));
+
+        // Escape puts the filter in use back; a reload still uses it.
+        viewModel.GameName = "Other";
+        viewModel.CancelGameFilterEdit();
+        Assert.Equal(Game, viewModel.GameName);
+        await viewModel.RefreshItems();
+        await provider.Received(2).GetTopStreams(Arg.Is<TopStreamQuery>(query => query.GameName == Game));
+        await provider.DidNotReceive().GetTopStreams(Arg.Is<TopStreamQuery>(query => query.GameName == "Exam" || query.GameName == "Other"));
     }
 
     [Fact]
