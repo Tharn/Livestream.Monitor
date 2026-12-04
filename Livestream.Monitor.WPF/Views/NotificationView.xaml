@@ -17,10 +17,10 @@
                       BorderThickness="0">
     <controls:MetroWindow.Resources>
         <DataTemplate x:Key="MessageTemplate" DataType="monitoring:LivestreamNotification">
-            <Border x:Name="border" Background="#FF0A1429" BorderThickness="0"  Margin="5">
-                <Border.Effect>
-                    <DropShadowEffect ShadowDepth="0" Opacity="0.8" BlurRadius="10" />
-                </Border.Effect>
+            <!-- The theme's darker accent, no frame or shadow. Text as on the thumbnail tiles: white over a black copy
+                 offset by 1 pixel. -->
+            <Border Background="{DynamicResource MahApps.Brushes.Highlight}" BorderThickness="0"
+                    TextOptions.TextRenderingMode="ClearType" TextOptions.TextFormattingMode="Display">
                 <Grid Margin="6">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
@@ -29,7 +29,6 @@
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <Image Grid.RowSpan="2" Margin="4" Width="80">
                         <Image.Style>
@@ -43,24 +42,24 @@
                             </Style>
                         </Image.Style>
                     </Image>
-                    <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding Title}"
-                                   TextOptions.TextRenderingMode="ClearType"
-                                   TextOptions.TextFormattingMode="Display" Foreground="White"
-                                   FontFamily="Arial" FontSize="14" FontWeight="Bold"
-                                   VerticalAlignment="Center" Margin="2,4,4,2"
+                    <Grid Grid.Row="0" Grid.Column="1" Margin="2,4,4,2" VerticalAlignment="Center"
+                          TextElement.FontFamily="Segoe UI" TextElement.FontSize="14" TextElement.FontWeight="Bold">
+                        <TextBlock Text="{Binding Title}" Foreground="Black" Margin="1,1,-1,-1"
                                    TextWrapping="Wrap" TextTrimming="CharacterEllipsis" />
-                    <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Message}"
-                                   TextOptions.TextRenderingMode="ClearType"
-                                   TextOptions.TextFormattingMode="Display" Foreground="White"
-                                   FontFamily="Arial" VerticalAlignment="Center"
-                                   Margin="2,2,4,4" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" />
-                    <Button x:Name="CloseButton" Grid.Row="0" Grid.Column="2" Content="X" FontWeight="UltraBold"
-                                Width="20" Height="20" HorizontalAlignment="Right"
-                                cal:Message.Attach="[Click] = [TryCloseAsync()]" />
+                        <TextBlock Text="{Binding Title}" Foreground="White"
+                                   TextWrapping="Wrap" TextTrimming="CharacterEllipsis" />
+                    </Grid>
+                    <Grid Grid.Row="1" Grid.Column="1" Margin="2,2,4,4" VerticalAlignment="Center"
+                          TextElement.FontFamily="Segoe UI" TextElement.FontSize="12">
+                        <TextBlock Text="{Binding Message}" Foreground="Black" Margin="1,1,-1,-1"
+                                   TextWrapping="Wrap" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding Message}" Foreground="White"
+                                   TextWrapping="Wrap" TextTrimming="CharacterEllipsis" />
+                    </Grid>
                 </Grid>
             </Border>
         </DataTemplate>
     </controls:MetroWindow.Resources>
     <ContentControl Content="{Binding LivestreamNotification}" FocusVisualStyle="{x:Null}" ContentTemplate="{StaticResource MessageTemplate}"
-                    cal:Message.Attach="[MouseLeftButtonDown] = [Clicked]"/>
+                    cal:Message.Attach="[MouseLeftButtonDown] = [Clicked]; [MouseRightButtonUp] = [TryCloseAsync()]"/>
 </controls:MetroWindow>
