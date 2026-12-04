@@ -15,13 +15,12 @@ using System.Windows.Media.Imaging;
 
 internal static class FlagAtlas
 {
-    private const int TileWidth = 16;
-    private const int TileHeight = 12;
-    private const int StandardHeight = 11;
+    private const int TileWidth = 22;
+    private const int TileHeight = 16;
+    private const int StandardHeight = 16;
     private const int BytesPerPixel = 4;
     private const int MaxTextureSize = 4096;
     private const byte NoAlias = 253;
-    private const byte Standalone = 254;
     private const byte Missing = 255;
     private const string Alphabet = "abcdefghijklmnopqrstuvwxyz";
 
@@ -80,11 +79,6 @@ internal static class FlagAtlas
         {
             var code = Path.GetFileNameWithoutExtension(path);
             if (code.Length < 2 || !IsLowercaseAscii(code)) throw new InvalidDataException($"Invalid flag code: {code}");
-            if (code == "gg")
-            {
-                slots.Add(code, Standalone);
-                continue;
-            }
 
             var data = File.ReadAllBytes(path);
             ValidateMetadata(data, code);
@@ -104,7 +98,7 @@ internal static class FlagAtlas
             slots.Add(code, (byte)index);
         }
 
-        if (!slots.ContainsKey("gg") || tiles.Count == 0) throw new InvalidDataException("Unexpected flag inventory");
+        if (tiles.Count == 0) throw new InvalidDataException("Unexpected flag inventory");
         return tiles;
     }
 
@@ -238,7 +232,6 @@ internal static class FlagAtlas
                 internal const int TileWidth = {{TileWidth}};
                 internal const int TileHeight = {{TileHeight}};
                 internal const byte NoAlias = {{NoAlias}};
-                internal const byte Standalone = {{Standalone}};
                 internal const byte Missing = {{Missing}};
 
             """);

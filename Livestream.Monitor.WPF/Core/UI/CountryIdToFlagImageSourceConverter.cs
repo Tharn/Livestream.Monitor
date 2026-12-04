@@ -15,7 +15,10 @@ using Livestream.Monitor.Core;
 namespace Livestream.Monitor.WPF.Core.UI
 {
     /// <summary>Provides an image source for the flag of a broadcaster language or country code.</summary>
-    /// <remarks>Flag images are provided by FamFamFam at http://www.famfamfam.com/lab/icons/flags/.</remarks>
+    /// <remarks>
+    /// Flag images are rendered from flag-icons (MIT license) at https://github.com/lipis/flag-icons; see
+    /// Images/CountryFlags/LICENSE in Livestream.Monitor.Core.
+    /// </remarks>
     [ValueConversion(typeof(string), typeof(BitmapSource))]
     public sealed class CountryIdToFlagImageSourceConverter : IValueConverter
     {
@@ -27,7 +30,7 @@ namespace Livestream.Monitor.WPF.Core.UI
             if (EmbeddedImages.FindFlag(value as string) is not { } region) return null;
             if (flags.TryGetValue(region, out var flag)) return flag;
 
-            flag = region.IsStandalone ? EmbeddedImageSources.Load(EmbeddedImages.GuernseyFlag) : CropFlag(region);
+            flag = CropFlag(region);
             flags.Add(region, flag);
             return flag;
         }

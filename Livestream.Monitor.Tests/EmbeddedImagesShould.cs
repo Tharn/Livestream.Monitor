@@ -1,6 +1,5 @@
 using System;
 using System.Globalization;
-using System.Linq;
 using System.Windows.Media.Imaging;
 using Livestream.Monitor.Core;
 using Livestream.Monitor.WPF.Core.UI;
@@ -15,7 +14,6 @@ public class EmbeddedImagesShould
     [InlineData(EmbeddedImages.Offline)]
     [InlineData(EmbeddedImages.TrayIcon)]
     [InlineData(EmbeddedImages.FlagAtlas)]
-    [InlineData(EmbeddedImages.GuernseyFlag)]
     public void ProvideTheSharedImages(string name)
     {
         using var stream = EmbeddedImages.Open(name);
@@ -34,11 +32,12 @@ public class EmbeddedImagesShould
     [InlineData("tl", "PH")]
     [InlineData("km", "KH")]
     [InlineData("zu", "ZA")]
+    [InlineData("gv", "IM")]
     [InlineData("us", "US")]
     [InlineData("Scotland", "SCOTLAND")]
     [InlineData("AU", "HM")]
-    [InlineData("BV", "SJ")]
-    [InlineData("FR", "GF")]
+    [InlineData("UM", "US")]
+    [InlineData("GF", "RE")]
     public void ResolveLanguageAliasesAndCountryFlags(string language, string country)
     {
         var flag = EmbeddedImages.FindFlag(language);
@@ -60,34 +59,36 @@ public class EmbeddedImagesShould
     [InlineData(null)]
     [InlineData("")]
     [InlineData("zz")]
-    [InlineData("gv")]
+    [InlineData("an")]
+    [InlineData("CS")]
     public void ReturnNoFlagForUnknownInputs(string language)
     {
         Assert.Null(EmbeddedImages.FindFlag(language));
     }
 
     [Theory]
-    [InlineData("CH", 11, 11)]
-    [InlineData("ME", 16, 12)]
-    [InlineData("NP", 9, 11)]
-    public void ShowFlagsAtTheirOriginalSize(string country, int width, int height)
+    [InlineData("CH")]
+    [InlineData("ME")]
+    [InlineData("NP")]
+    [InlineData("US")]
+    [InlineData("GG")]
+    public void ShowEveryFlagAt22By16Pixels(string country)
     {
         var converter = new CountryIdToFlagImageSourceConverter();
         var result = converter.Convert(country, typeof(BitmapSource), null, CultureInfo.InvariantCulture);
         var flag = Assert.IsAssignableFrom<BitmapSource>(result);
 
-        Assert.Equal(width, flag.PixelWidth);
-        Assert.Equal(height, flag.PixelHeight);
+        Assert.Equal(22, flag.PixelWidth);
+        Assert.Equal(16, flag.PixelHeight);
         Assert.True(flag.IsFrozen);
     }
 
     [Fact]
-    public void EmbedOnlyGuernseyAsAnIndividualFlag()
+    public void PackEveryFlagIntoTheAtlas()
     {
         var resources = typeof(EmbeddedImages).Assembly.GetManifestResourceNames();
-        var flags = resources.Where(name => name.StartsWith("Images.CountryFlags.", StringComparison.Ordinal));
 
-        Assert.Equal(EmbeddedImages.GuernseyFlag, Assert.Single(flags));
-        Assert.True(EmbeddedImages.FindFlag("gg")?.IsStandalone);
+        Assert.DoesNotContain(resources, name => name.StartsWith("Images.CountryFlags.", StringComparison.Ordinal));
+        Assert.NotNull(EmbeddedImages.FindFlag("gg"));
     }
 }

@@ -11,7 +11,6 @@ namespace Livestream.Monitor.Core
         public const string Offline = "Images.Offline.png";
         public const string TrayIcon = "Images.TrayIcon.ico";
         internal const string FlagAtlas = "Images.CountryFlagAtlas.png";
-        internal const string GuernseyFlag = "Images.CountryFlags.gg.png";
 
         /// <summary>Finds the flag of a broadcaster language or country code.</summary>
         internal static FlagRegion? FindFlag(string language)
@@ -21,7 +20,6 @@ namespace Livestream.Monitor.Core
             var tile = GetLanguageTile(language);
             if (tile == CountryFlagAtlas.NoAlias) tile = GetCountryTile(language.ToLowerInvariant());
             if (tile == CountryFlagAtlas.Missing) return null;
-            if (tile == CountryFlagAtlas.Standalone) return FlagRegion.Standalone;
 
             var x = tile % CountryFlagAtlas.Columns * CountryFlagAtlas.TileWidth;
             var y = tile / CountryFlagAtlas.Columns * CountryFlagAtlas.TileHeight;
@@ -59,10 +57,5 @@ namespace Livestream.Monitor.Core
         }
     }
 
-    internal readonly record struct FlagRegion(int X, int Y, int Width, int Height)
-    {
-        internal static FlagRegion Standalone { get; } = new(-1, 0, 0, 0);
-
-        internal bool IsStandalone => this == Standalone;
-    }
+    internal readonly record struct FlagRegion(int X, int Y, int Width, int Height);
 }
