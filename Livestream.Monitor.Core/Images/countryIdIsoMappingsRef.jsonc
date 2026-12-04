@@ -23,7 +23,7 @@
   "dv": "mv",    // Dhivehi to Maldives
   "dz": "bt",    // Dzongkha to Bhutan
   "ee": "gh",    // Ewe to Ghana
-  "el": "cy",    // Greek to Cyprus (also "gr" possible)
+  "el": "gr",    // Greek to Greece (also "cy" possible)
   "es": "es",    // Spanish to Spain
   "et": "ee",    // Estonian to Estonia
   "eu": "es",    // Basque to Spain
@@ -58,7 +58,7 @@
   "ki": "ke",    // Kikuyu to Kenya
   "kk": "kz",    // Kazakh to Kazakhstan
   "kl": "gl",    // Kalaallisut to Greenland
-  "km": "km",    // Khmer to Cambodia
+  "km": "kh",    // Khmer to Cambodia
   "kn": "in",    // Kannada to India
   "ko": "kr",    // Korean to South Korea
   "kr": "ng",    // Kanuri to Nigeria
@@ -121,6 +121,7 @@
   "te": "in",    // Telugu to India
   "tg": "tg",    // Tajik to Tajikistan
   "th": "th",    // Thai to Thailand
+  "tl": "ph",    // Tagalog to Philippines
   "ti": "er",    // Tigrinya to Eritrea
   "tk": "tk",    // Turkmen to Turkmenistan
   "tn": "bw",    // Tswana to Botswana
@@ -139,5 +140,6 @@
   "yo": "bj",    // Yoruba to Benin (also "ng" possible)
   "zh": "cn",    // Chinese to China
   "zu": "za",    // Zulu to South Africa
-  "zh-HK": "cn"  // Chinese (Hong Kong) to China
+  "fil": "ph",   // Filipino to Philippines
+  "zh-hk": "hk"  // Chinese (Hong Kong) to Hong Kong
 }

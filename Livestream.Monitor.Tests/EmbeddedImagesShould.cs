@@ -26,7 +26,14 @@ public class EmbeddedImagesShould
 
     [Theory]
     [InlineData("ar", "SA")]
-    [InlineData("zh-HK", "CN")]
+    [InlineData("zh", "CN")]
+    [InlineData("zh-HK", "HK")]
+    [InlineData("zh-hk", "HK")]
+    [InlineData("el", "GR")]
+    [InlineData("fil", "PH")]
+    [InlineData("tl", "PH")]
+    [InlineData("km", "KH")]
+    [InlineData("zu", "ZA")]
     [InlineData("us", "US")]
     [InlineData("Scotland", "SCOTLAND")]
     [InlineData("AU", "HM")]
@@ -47,7 +54,6 @@ public class EmbeddedImagesShould
 
         Assert.NotNull(argentina);
         Assert.NotEqual(argentina, EmbeddedImages.FindFlag("ar"));
-        Assert.Null(EmbeddedImages.FindFlag("zh-hk"));
     }
 
     [Theory]

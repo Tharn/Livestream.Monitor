@@ -35,7 +35,11 @@ namespace Livestream.Monitor.Core
         private static byte GetLanguageTile(string language)
         {
             var index = GetCodeIndex(language);
-            return index >= 0 ? CountryFlagAtlas.LanguageTiles[index] : CountryFlagAtlas.GetNamedLanguageTile(language);
+            // Two-letter codes are case-sensitive (lowercase is a language, uppercase a country); longer language tags
+            // such as zh-HK arrive in either case.
+            return index >= 0
+                ? CountryFlagAtlas.LanguageTiles[index]
+                : CountryFlagAtlas.GetNamedLanguageTile(language.ToLowerInvariant());
         }
 
         private static byte GetCountryTile(string code)
