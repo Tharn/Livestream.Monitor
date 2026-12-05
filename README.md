@@ -27,6 +27,7 @@ This branch backports the app to .NET Framework 4.8. It is based on the last ups
 - Correct flags for Greek, Filipino, Chinese and Chinese (Hong Kong) streams.
 - New, larger country flags (20x14 with a gray frame), rendered from flag-icons (MIT license).
 - Input fields only reload the streams when applied with Enter key or selected. Auto-reload is gone.
+- Notifications brought in-line more visually with the app.
 
 ## 2.30 Features
 - Windows snapping and tiling work: maximize button, title bar double-click, edge drag, `Win` + arrows.
