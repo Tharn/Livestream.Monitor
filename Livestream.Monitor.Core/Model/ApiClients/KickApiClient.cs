@@ -355,7 +355,7 @@ so we might as well just do machine-to-machine auth
             .Select(group => new KnownGame()
             {
                 GameName = group.First().Game,
-                TotalViewers = group.Sum(x => x.Viewers),
+                TotalViewers = (int)Math.Min(group.Sum(x => x.Viewers), int.MaxValue),
             })
             .OrderByDescending(x => x.TotalViewers)
             .ToList();
