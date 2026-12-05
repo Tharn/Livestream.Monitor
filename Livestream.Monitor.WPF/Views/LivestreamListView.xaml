@@ -18,6 +18,12 @@
                 <DataGrid x:Name="LivestreamListDataGrid" ItemsSource="{Binding ViewSource.View}" SelectedItem="{Binding StreamsModel.SelectedLivestream}"
                           cal:Message.Attach="[Sorting] = [OnDataGridSorting($eventArgs)]" AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single"
                           VirtualizingStackPanel.IsVirtualizing="True" IsSynchronizedWithCurrentItem="False">
+                    <DataGrid.ColumnHeaderStyle>
+                        <!-- MahApps draws a thick line under the column titles; keep it to 1 pixel. -->
+                        <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource MahApps.Styles.DataGridColumnHeader}">
+                            <Setter Property="BorderThickness" Value="0,0,0,1" />
+                        </Style>
+                    </DataGrid.ColumnHeaderStyle>
                     <DataGrid.Resources>
                         <ContextMenu x:Key="ContextMenu" x:Shared="False" Style="{StaticResource CompactContextMenuStyle}"
                                      DataContext="{Binding PlacementTarget.(FrameworkElement.DataContext), RelativeSource={RelativeSource Self}}"
