@@ -60,9 +60,8 @@
         </Setter>
     </Style>
 
-    <!-- Same as ThumbnailText, but bold, wrapping to at most two lines and ending with an ellipsis when cut. -->
+    <!-- Same as ThumbnailText, but wrapping to at most two lines and ending with an ellipsis when cut. -->
     <Style x:Key="ThumbnailTitle" TargetType="ContentControl" BasedOn="{StaticResource ThumbnailText}">
-        <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ContentControl">
