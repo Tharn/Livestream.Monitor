@@ -21,10 +21,10 @@
                     <Setter Property="BorderBrush" Value="#FF707070" />
                 </DataTrigger>
                 <Trigger Property="IsMouseOver" Value="True">
-                    <Setter Property="BorderBrush" Value="{DynamicResource MahApps.Brushes.Accent}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource MahApps.Brushes.AccentBase}" />
                 </Trigger>
                 <DataTrigger Binding="{Binding ContextMenu.IsOpen, RelativeSource={RelativeSource Self}}" Value="True">
-                    <Setter Property="BorderBrush" Value="{DynamicResource MahApps.Brushes.Accent}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource MahApps.Brushes.AccentBase}" />
                 </DataTrigger>
             </Style.Triggers>
         </Style>
@@ -107,7 +107,7 @@
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
-                                        <ContentControl Grid.Column="0" Style="{StaticResource ThumbnailText}" FontSize="13"
+                                        <ContentControl Grid.Column="0" Style="{StaticResource ThumbnailText}"
                                                         VerticalAlignment="Center" Content="{Binding LivestreamModel.DisplayName}" />
                                         <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="6,0,0,0">
                                             <ContentControl Style="{StaticResource ThumbnailText}" VerticalAlignment="Center"
@@ -122,7 +122,7 @@
                                 <Border Grid.Row="2" Padding="6,16,6,4" IsHitTestVisible="False" Background="{StaticResource ThumbnailBottomFade}">
                                     <StackPanel>
                                         <ContentControl Style="{StaticResource ThumbnailText}" Content="{Binding LivestreamModel.Game}" />
-                                        <ContentControl Style="{StaticResource ThumbnailText}" FontSize="13"
+                                        <ContentControl Style="{StaticResource ThumbnailText}"
                                                         Content="{Binding LivestreamModel.Description, Converter={StaticResource SingleLineTextConverter}}" />
                                     </StackPanel>
                                 </Border>

@@ -22,11 +22,11 @@
         </Setter>
         <Style.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
-                <Setter Property="BorderBrush" Value="{DynamicResource MahApps.Brushes.Accent}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource MahApps.Brushes.AccentBase}" />
             </Trigger>
             <!-- The open menu takes the mouse, so IsMouseOver turns false while it is open. -->
             <DataTrigger Binding="{Binding ContextMenu.IsOpen, RelativeSource={RelativeSource Self}}" Value="True">
-                <Setter Property="BorderBrush" Value="{DynamicResource MahApps.Brushes.Accent}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource MahApps.Brushes.AccentBase}" />
             </DataTrigger>
         </Style.Triggers>
     </Style>
@@ -44,7 +44,7 @@
     <!-- White text over a black copy offset by 1 pixel. Cheaper and crisper than a blurred DropShadowEffect.
          Set FontSize and FontWeight on the ContentControl; the text inherits them. -->
     <Style x:Key="ThumbnailText" TargetType="ContentControl">
-        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontSize" Value="13" />
         <Setter Property="IsHitTestVisible" Value="False" />
         <Setter Property="Template">
             <Setter.Value>
@@ -62,7 +62,6 @@
 
     <!-- Same as ThumbnailText, but bold, wrapping to at most two lines and ending with an ellipsis when cut. -->
     <Style x:Key="ThumbnailTitle" TargetType="ContentControl" BasedOn="{StaticResource ThumbnailText}">
-        <Setter Property="FontSize" Value="13" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Template">
             <Setter.Value>
