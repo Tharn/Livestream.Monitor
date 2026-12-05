@@ -201,6 +201,10 @@
                           AutomationProperties.Name="{Binding YouTube.SectionTitle}"
                           AutomationProperties.AutomationId="settings.section.3" Tag="Args support {url}.">
                     <StackPanel Margin="0,5,0,0">
+                        <TextBlock Text="API key" />
+                        <TextBox Text="{Binding YouTube.ApiKey, UpdateSourceTrigger=PropertyChanged}"
+                                 AutomationProperties.Name="YouTube API key"
+                                 ToolTip="Optional YouTube Data API v3 key from the Google Cloud Console. Empty uses the key built into the program." />
                         <ContentControl Content="{Binding YouTube.StreamCommand}" ContentTemplate="{StaticResource CommandSettingsTemplate}" />
                         <ContentControl Content="{Binding YouTube.VodCommand}" ContentTemplate="{StaticResource CommandSettingsTemplate}" />
                         <ContentControl Content="{Binding YouTube.ChatCommand}" ContentTemplate="{StaticResource CommandSettingsTemplate}" />

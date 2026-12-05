@@ -13,7 +13,19 @@ namespace ExternalAPIs.Youtube
 {
     public class YoutubeReadonlyClient : IYoutubeReadonlyClient
     {
-        private static readonly string ApiKey = Encoding.UTF8.GetString(Convert.FromBase64String(RequestConstants.API_KEY));
+        private static readonly string BuiltInApiKey = Encoding.UTF8.GetString(Convert.FromBase64String(RequestConstants.API_KEY));
+
+        private readonly Func<string> ownApiKey;
+
+        public YoutubeReadonlyClient() : this(null)
+        {
+        }
+
+        /// <param name="ownApiKey"> Returns the user's own API key, or null or empty to use the built-in key. Read on every request. </param>
+        public YoutubeReadonlyClient(Func<string> ownApiKey)
+        {
+            this.ownApiKey = ownApiKey;
+        }
 
         public async Task<List<string>> GetLivestreamPlaylistVideoIds(string channelId, int maxEntries, CancellationToken cancellationToken = default)
         {
@@ -77,7 +89,7 @@ namespace ExternalAPIs.Youtube
         public Task<VideosRoot> GetVideosDetails(IReadOnlyCollection<string> videoIds, CancellationToken cancellationToken = default) =>
             GetVideos(RequestConstants.VideoLivestreamDetails, videoIds, cancellationToken);
 
-        private static async Task<VideosRoot> GetVideos(string videosUrl, IReadOnlyCollection<string> videoIds, CancellationToken cancellationToken)
+        private async Task<VideosRoot> GetVideos(string videosUrl, IReadOnlyCollection<string> videoIds, CancellationToken cancellationToken)
         {
             if (videoIds == null) throw new ArgumentNullException(nameof(videoIds));
 
@@ -106,10 +118,20 @@ namespace ExternalAPIs.Youtube
             return playlistItemsRoot;
         }
 
-        private static Task<T> ExecuteRequest<T>(string url, CancellationToken cancellationToken)
+        private async Task<T> ExecuteRequest<T>(string url, CancellationToken cancellationToken)
         {
-            url = $"{url}&key={ApiKey}";
-            return HttpClientExtensions.ExecuteRequest<T>(url, cancellationToken);
+            var ownKey = ownApiKey?.Invoke()?.Trim();
+            var useOwnKey = !IsNullOrEmpty(ownKey);
+            url = $"{url}&key={Uri.EscapeDataString(useOwnKey ? ownKey : BuiltInApiKey)}";
+
+            try
+            {
+                return await HttpClientExtensions.ExecuteRequest<T>(url, cancellationToken);
+            }
+            catch (HttpRequestWithStatusException e) when (YoutubeApiKeyException.IsApiKeyError(e.Message))
+            {
+                throw new YoutubeApiKeyException(e.StatusCode, useOwnKey);
+            }
         }
     }
 }

@@ -117,6 +117,17 @@ hls-live-edge=1
 Use the handle.
 - Channel urls look like this: `https://www.youtube.com/@handle`
 
+#### YouTube says the API key has expired or is not valid
+
+The YouTube API key built into the program belongs to the original author and can expire. You can use your own key instead; it needs a Google account, but no YouTube channel, and it is free:
+
+1. Open the [Google Cloud Console](https://console.cloud.google.com/) and create a project (any name).
+2. Under APIs & Services > Library, enable **YouTube Data API v3**.
+3. Under APIs & Services > Credentials, choose Create credentials > API key. Restricting the key to the YouTube Data API v3 is a good idea.
+4. In Livestream Monitor go to Settings > YouTube, paste the key into API key and save.
+
+An empty API key box uses the built-in key again. Google allows 10,000 quota units a day per project, which is plenty for checking a few channels.
+
 #### How can I watch YouTube vods?
 
 As of `2025-04-25` you can use MPC-HC (such as from [K-Lite Codec Pack](https://codecguide.com/download_kl.htm)) and [yt-dlp](https://github.com/yt-dlp/yt-dlp/releases).\

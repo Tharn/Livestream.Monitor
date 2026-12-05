@@ -136,6 +136,13 @@ public class KickSettings : ApiPlatformSettings
 
 public class YouTubeSettings : ApiPlatformSettings
 {
+    /// <summary> The user's own YouTube Data API key. Empty uses the key built into the program. </summary>
+    public string ApiKey
+    {
+        get;
+        set => Set(ref field, value);
+    }
+
     public YouTubeSettings()
     {
         var args = $"{UrlReplacementToken} best";

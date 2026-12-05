@@ -31,7 +31,7 @@ namespace Livestream.Monitor.WPF.ViewModels
             StreamQualities = new ApiClientsQualitiesViewModel();
             Twitch = new TwitchSettingsEditor();
             Kick = new ApiPlatformSettingsEditor("Kick");
-            YouTube = new ApiPlatformSettingsEditor("YouTube");
+            YouTube = new YouTubeSettingsEditor();
 
             ViewerThresholdText = "30000";
             Twitch.LoadFrom(new TwitchSettings());
@@ -50,7 +50,7 @@ namespace Livestream.Monitor.WPF.ViewModels
 
             Twitch = new TwitchSettingsEditor();
             Kick = new ApiPlatformSettingsEditor("Kick");
-            YouTube = new ApiPlatformSettingsEditor("YouTube");
+            YouTube = new YouTubeSettingsEditor();
 
             StreamQualities = new ApiClientsQualitiesViewModel(settingsHandler.Settings);
             StreamQualities.PropertyChanged += (_, _) => NotifyOfPropertyChange(() => CanSave);
@@ -65,7 +65,7 @@ namespace Livestream.Monitor.WPF.ViewModels
 
         public ApiPlatformSettingsEditor Kick { get; }
 
-        public ApiPlatformSettingsEditor YouTube { get; }
+        public YouTubeSettingsEditor YouTube { get; }
 
         public string ViewerThresholdText
         {
@@ -457,6 +457,34 @@ namespace Livestream.Monitor.WPF.ViewModels
             base.Matches(settings) && settings is TwitchSettings twitch &&
             string.Equals(AuthToken ?? "", twitch.AuthToken ?? "", StringComparison.Ordinal) &&
             PassthroughClientId == twitch.PassthroughClientId;
+    }
+
+    public sealed class YouTubeSettingsEditor() : ApiPlatformSettingsEditor("YouTube")
+    {
+        public string ApiKey
+        {
+            get;
+            set
+            {
+                if (Set(ref field, value)) NotifyDraftChanged();
+            }
+        }
+
+        protected override void ReadFields(ApiPlatformSettings settings)
+        {
+            base.ReadFields(settings);
+            ApiKey = ((YouTubeSettings)settings).ApiKey;
+        }
+
+        public override void CopyTo(ApiPlatformSettings settings)
+        {
+            base.CopyTo(settings);
+            ((YouTubeSettings)settings).ApiKey = string.IsNullOrWhiteSpace(ApiKey) ? null : ApiKey.Trim();
+        }
+
+        protected override bool Matches(ApiPlatformSettings settings) =>
+            base.Matches(settings) && settings is YouTubeSettings youTube &&
+            string.Equals((ApiKey ?? "").Trim(), youTube.ApiKey ?? "", StringComparison.Ordinal);
     }
 
     public sealed class ExecCommandEditor : PropertyChangedBase

@@ -106,7 +106,12 @@ namespace Livestream.Monitor.WPF.ViewModels
                 await dialogController.CloseAsync();
 
                 var httpException = ex.InnerException as HttpRequestWithStatusException;
-                if (httpException != null && httpException.StatusCode == HttpStatusCode.NotFound)
+                if (FindException<ExternalAPIs.Youtube.YoutubeApiKeyException>(ex) is { } keyException)
+                {
+                    // The channel name is not the problem, so the tips about it would mislead.
+                    await this.ShowMessageAsync("Error adding stream", keyException.Message);
+                }
+                else if (httpException != null && httpException.StatusCode == HttpStatusCode.NotFound)
                 {
                     await this.ShowMessageAsync("Error adding stream.",
                         $"No channel found named '{StreamName}' for platform {PlatformNames.GetDisplayName(SelectedApiClient.ApiName)}{Environment.NewLine}" +
@@ -222,6 +227,18 @@ namespace Livestream.Monitor.WPF.ViewModels
             MonitorStreamsModel.PropertyChanged -= MonitorStreamsModelOnPropertyChanged;
             MonitorStreamsModel.Livestreams.CollectionChanged -= LivestreamsOnCollectionChanged;
             await base.OnDeactivateAsync(close, cancellationToken);
+        }
+
+        private static T FindException<T>(Exception exception) where T : Exception
+        {
+            for (var current = exception; current != null; current = current.InnerException)
+            {
+                if (current is T found) return found;
+                if (current is AggregateException aggregate)
+                    return aggregate.InnerExceptions.Select(FindException<T>).FirstOrDefault(x => x != null);
+            }
+
+            return null;
         }
 
         private void MonitorStreamsModelOnPropertyChanged(object sender, PropertyChangedEventArgs e)
