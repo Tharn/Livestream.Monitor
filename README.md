@@ -5,8 +5,16 @@ Supports **Twitch**, **YouTube** and **Kick**.
 Tiny app with very manageable memory cost compared to other visual livestream browsers.\
 Leverages [streamlink](https://streamlink.github.io/) or [yt-dlp](https://github.com/yt-dlp/yt-dlp) to launch livestreams through your own video player (VLC, MPC-HC, etc).
 
-<img width="1615" height="792" alt="lm-2 31 12" src="https://github.com/user-attachments/assets/9eb1b086-883e-410e-9e14-3f3c4f7ddf48" />
-<img width="835" height="548" alt="composite3" src="https://github.com/user-attachments/assets/60838205-cee2-41ee-9c07-b1eae166dc1d" />
+<img
+  src="https://github.com/user-attachments/assets/9eb1b086-883e-410e-9e14-3f3c4f7ddf48"
+  alt="lm-2 31 12"
+  width="1615"
+/>
+<img
+  src="https://github.com/user-attachments/assets/60838205-cee2-41ee-9c07-b1eae166dc1d"
+  alt="composite3"
+  width="835"
+/>
 
 The UI layout was influenced by [Skadi](https://github.com/s1mpl3x/skadi) which is a Java GUI for livestreamer/streamlink.
 
