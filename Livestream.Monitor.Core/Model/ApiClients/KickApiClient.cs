@@ -14,6 +14,7 @@ using ExternalAPIs;
 using ExternalAPIs.Kick;
 using ExternalAPIs.Kick.Dto;
 using ExternalAPIs.Kick.Query;
+using KickLivestream = ExternalAPIs.Kick.Dto.Livestream;
 using Livestream.Monitor.Core;
 using Livestream.Monitor.Model.Monitoring;
 
@@ -29,6 +30,22 @@ public class KickApiClient : IApiClient
     private readonly ICacheHandler cacheHandler;
     private readonly Func<Task<AuthResponse>> requestAccessToken;
     private readonly HashSet<ChannelIdentifier> monitoredChannels = [];
+
+    /// <summary>
+    /// Top Streams lists at most this many streams. The viewer count sort exists only in the version 1 livestreams
+    /// endpoint, which returns at most 100 per request and has no working page parameter, so each page asks for
+    /// all streams up to its end and shows its own slice.
+    /// </summary>
+    internal const int MaxTopStreams = RequestConstants.MaxRequestLimit;
+
+    /// <summary> How many version 2 pages (1000 streams each) the fallback reads before sorting by viewers. </summary>
+    internal const int MaxFallbackPages = 5;
+
+    private const int CategorySearchLimit = 25;
+
+    // Category names to IDs, learned from livestream responses and category searches.
+    private readonly Dictionary<string, Category> knownCategories = new(StringComparer.OrdinalIgnoreCase);
+    private readonly object knownCategoriesLock = new();
 
     public KickApiClient(IKickReadonlyClient client, ICacheHandler cacheHandler)
         : this(client, cacheHandler, RequestAccessToken)
@@ -46,9 +63,9 @@ public class KickApiClient : IApiClient
     public bool HasChatSupport => true;
     public bool HasVodViewerSupport => false;
     public bool HasTopStreamsSupport => true;
-    public bool HasTopStreamGameFilterSupport => false;
+    public bool HasTopStreamGameFilterSupport => true;
 
-    public bool HasTopStreamLanguageFilterSupport => false;
+    public bool HasTopStreamLanguageFilterSupport => true;
     public bool HasFollowedChannelsQuerySupport => false;
     public bool IsAuthorized { get; private set; }
     public bool CanAuthorizeWithoutUserInput => true;
@@ -214,50 +231,245 @@ so we might as well just do machine-to-machine auth
     {
         if (!IsAuthorized) return new TopStreamsResponse();
 
-        var query = new GetLivestreamsQuery()
-        {
-            Sort = LivestreamsSort.ViewerCount,
-            Limit = topStreamQuery.Take,
-            // todo categoryid lookup from topStreamQuery.GameName
-        };
-        var livestreamsRoot = await WithTokenRenewal(() => client.GetLivestreams(query));
+        var skip = Math.Max(0, topStreamQuery.Skip);
+        var take = Math.Max(1, topStreamQuery.Take);
+        if (skip >= MaxTopStreams) return new TopStreamsResponse();
 
-        var livestreamModels = livestreamsRoot.Data.Select(x =>
+        int? categoryId = null;
+        if (!string.IsNullOrWhiteSpace(topStreamQuery.GameName))
         {
-            var broadcasterUserId = x.BroadcasterUserId.ToString();
-            var channelIdentifier = new ChannelIdentifier(this, broadcasterUserId)
-            {
-                DisplayName = x.Slug,
-            };
-            return new LivestreamModel(broadcasterUserId, channelIdentifier)
-            {
-                DisplayName = x.Slug,
-                Description = x.StreamTitle,
-                Game = x.Category.Name,
-                Viewers = x.ViewerCount,
-                StartTime = x.StartedAt,
-                Language = x.Language,
-                BroadcasterLanguage = x.Language,
-                Live = true,
-                ThumbnailUrls = new ThumbnailUrls()
-                {
-                    Large = x.Thumbnail,
-                    Medium = x.Thumbnail,
-                    Small = x.Thumbnail,
-                },
-            };
-        }).ToList();
+            categoryId = await FindCategoryId(topStreamQuery.GameName);
+            // An unknown game has no streams, rather than showing streams of every game under its name.
+            if (categoryId == null) return new TopStreamsResponse();
+        }
+
+        var language = string.IsNullOrWhiteSpace(topStreamQuery.Language) ? null : topStreamQuery.Language;
+        var wanted = Math.Min(skip + take, MaxTopStreams);
+
+        var streams = await GetStreamsByViewers(categoryId, language, wanted);
 
         return new TopStreamsResponse()
         {
-            LivestreamModels = livestreamModels,
-            HasNextPage = false,
+            LivestreamModels = streams.Skip(skip).Take(take).ToList(),
+            HasNextPage = streams.Count >= wanted && skip + take < MaxTopStreams,
         };
     }
 
-    // TODO - use /categories endpoint when it's working
-    public Task<List<KnownGame>> GetKnownGameNames(string filterGameName) =>
-        throw new NotImplementedException();
+    /// <summary>
+    /// The first <paramref name="wanted"/> live streams, most viewers first. Uses the version 1 endpoint, which Kick
+    /// has deprecated; when it fails or returns nothing, reads version 2 and sorts by viewers here instead.
+    /// </summary>
+    private async Task<List<LivestreamModel>> GetStreamsByViewers(int? categoryId, string language, int wanted)
+    {
+        try
+        {
+            var query = new GetLivestreamsQuery()
+            {
+                Sort = LivestreamsSort.ViewerCount,
+                Limit = wanted,
+                CategoryId = categoryId,
+                Language = language,
+            };
+            var livestreamsRoot = await WithTokenRenewal(() => client.GetLivestreams(query));
+            var livestreams = livestreamsRoot?.Data ?? [];
+            if (livestreams.Count > 0)
+            {
+                RememberCategories(livestreams.Select(x => x.Category));
+                return livestreams.OrderByDescending(x => x.ViewerCount).Select(x => MapToLivestreamModel(x)).ToList();
+            }
+        }
+        catch (HttpRequestWithStatusException)
+        {
+            // Version 1 is deprecated and fails for some categories; version 2 below takes over.
+        }
+
+        var fallback = await GetLivestreamsV2(categoryId, language);
+        return fallback.OrderByDescending(x => x.ViewerCount).Take(wanted).Select(x => MapToLivestreamModel(x)).ToList();
+    }
+
+    // Version 2 lists streams oldest first without a viewer sort, so read several pages and let the caller sort.
+    // Without a game filter this samples the oldest streams on Kick, so the result only approximates the top streams.
+    private async Task<List<LivestreamV2>> GetLivestreamsV2(int? categoryId, string language)
+    {
+        var livestreams = new List<LivestreamV2>();
+        string cursor = null;
+        for (var page = 0; page < MaxFallbackPages; page++)
+        {
+            var query = new GetLivestreamsV2Query()
+            {
+                CategoryId = categoryId,
+                Language = language,
+                Cursor = cursor,
+            };
+            var root = await WithTokenRenewal(() => client.GetLivestreamsV2(query));
+            var data = root?.Data ?? [];
+            livestreams.AddRange(data);
+
+            cursor = root?.Pagination?.NextCursor;
+            if (data.Count == 0 || string.IsNullOrEmpty(cursor)) break;
+        }
+
+        RememberCategories(livestreams.Select(x => x.Category));
+        return livestreams;
+    }
+
+    public async Task<List<KnownGame>> GetKnownGameNames(string filterGameName)
+    {
+        if (!IsAuthorized) await Authorize(screen: null);
+
+        if (string.IsNullOrWhiteSpace(filterGameName)) return await GetTopCategories();
+
+        var filter = filterGameName.Trim();
+        var games = new List<KnownGame>();
+        try
+        {
+            var categories = await SearchCategories(filter);
+            games.AddRange(categories.Select(MapToKnownGame));
+        }
+        catch (HttpRequestWithStatusException)
+        {
+            // The categories already seen in stream lists still give suggestions.
+        }
+
+        List<Category> seen;
+        lock (knownCategoriesLock)
+        {
+            seen = knownCategories.Values
+                .Where(x => x.Name.IndexOf(filter, StringComparison.OrdinalIgnoreCase) >= 0)
+                .OrderBy(x => x.Name, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+        }
+
+        var names = new HashSet<string>(games.Select(x => x.GameName), StringComparer.OrdinalIgnoreCase);
+        games.AddRange(seen.Where(x => names.Add(x.Name)).Select(MapToKnownGame));
+        return games;
+    }
+
+    // The categories of the current top streams, ordered by their combined viewers.
+    private async Task<List<KnownGame>> GetTopCategories()
+    {
+        var streams = await GetStreamsByViewers(categoryId: null, language: null, MaxTopStreams);
+        var topGames = streams
+            .Where(x => !string.IsNullOrWhiteSpace(x.Game))
+            .GroupBy(x => x.Game, StringComparer.OrdinalIgnoreCase)
+            .Select(group => new KnownGame()
+            {
+                GameName = group.First().Game,
+                TotalViewers = group.Sum(x => x.Viewers),
+            })
+            .OrderByDescending(x => x.TotalViewers)
+            .ToList();
+
+        if (topGames.Count > 0) return topGames;
+
+        return (await SearchCategories(null)).Select(MapToKnownGame).ToList();
+    }
+
+    private async Task<int?> FindCategoryId(string gameName)
+    {
+        var name = gameName.Trim();
+        lock (knownCategoriesLock)
+        {
+            if (knownCategories.TryGetValue(name, out var known)) return known.Id;
+        }
+
+        var categories = await SearchCategories(name);
+        return categories.FirstOrDefault(x => string.Equals(x.Name, name, StringComparison.OrdinalIgnoreCase))?.Id;
+    }
+
+    private async Task<List<Category>> SearchCategories(string name)
+    {
+        var root = await WithTokenRenewal(() => client.SearchCategories(name, CategorySearchLimit));
+        var categories = (root?.Data ?? []).Where(x => x != null && x.Id > 0 && !string.IsNullOrWhiteSpace(x.Name)).ToList();
+        RememberCategories(categories);
+        return categories;
+    }
+
+    private void RememberCategories(IEnumerable<Category> categories)
+    {
+        lock (knownCategoriesLock)
+        {
+            foreach (var category in categories)
+            {
+                if (category == null || category.Id <= 0 || string.IsNullOrWhiteSpace(category.Name)) continue;
+
+                knownCategories[category.Name.Trim()] = category;
+            }
+        }
+    }
+
+    private static KnownGame MapToKnownGame(Category category) => new()
+    {
+        GameName = category.Name,
+        ThumbnailUrls = new ThumbnailUrls()
+        {
+            Large = category.Thumbnail,
+            Medium = category.Thumbnail,
+            Small = category.Thumbnail,
+        },
+    };
+
+    private LivestreamModel MapToLivestreamModel(KickLivestream livestream)
+    {
+        var broadcasterUserId = livestream.BroadcasterUserId.ToString(CultureInfo.InvariantCulture);
+        return CreateTopStreamModel(
+            broadcasterUserId,
+            livestream.Slug,
+            livestream.StreamTitle,
+            livestream.Category,
+            livestream.ViewerCount,
+            livestream.StartedAt,
+            livestream.Language,
+            livestream.Thumbnail);
+    }
+
+    private LivestreamModel MapToLivestreamModel(LivestreamV2 livestream)
+    {
+        var broadcasterUserId = (livestream.BroadcasterUser?.Id ?? 0).ToString(CultureInfo.InvariantCulture);
+        return CreateTopStreamModel(
+            broadcasterUserId,
+            livestream.Channel?.Slug ?? livestream.BroadcasterUser?.Username?.ToLowerInvariant(),
+            livestream.Title,
+            livestream.Category,
+            livestream.ViewerCount,
+            livestream.StartedAt,
+            livestream.LanguageCode,
+            livestream.Thumbnail);
+    }
+
+    private LivestreamModel CreateTopStreamModel(
+        string broadcasterUserId,
+        string slug,
+        string title,
+        Category category,
+        int viewers,
+        DateTimeOffset? startedAt,
+        string language,
+        string thumbnail)
+    {
+        var channelIdentifier = new ChannelIdentifier(this, broadcasterUserId)
+        {
+            DisplayName = slug,
+        };
+        return new LivestreamModel(broadcasterUserId, channelIdentifier)
+        {
+            DisplayName = slug,
+            Description = title,
+            Game = category?.Name,
+            GameId = category is { Id: > 0 } ? category.Id.ToString(CultureInfo.InvariantCulture) : null,
+            Viewers = viewers,
+            StartTime = startedAt,
+            Language = language,
+            BroadcasterLanguage = language,
+            Live = true,
+            ThumbnailUrls = new ThumbnailUrls()
+            {
+                Large = thumbnail,
+                Medium = thumbnail,
+                Small = thumbnail,
+            },
+        };
+    }
 
     public Task<List<LivestreamQueryResult>> GetFollowedChannels(string userName) =>
         throw new NotImplementedException();

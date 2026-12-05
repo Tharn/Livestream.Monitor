@@ -32,7 +32,7 @@ public class KickReadonlyClient : IKickReadonlyClient
             queryParams.Add($"category_id={query.CategoryId}");
 
         if (query.Language != null)
-            queryParams.Add($"language={query.Language}");
+            queryParams.Add($"language={Uri.EscapeDataString(query.Language)}");
 
         if (query.Page > 1)
             queryParams.Add($"page={query.Page}");
@@ -60,6 +60,32 @@ public class KickReadonlyClient : IKickReadonlyClient
         var requestUrl = urlBuilder.ToString();
         var response = await ExecuteRequest<LivestreamsRoot>(requestUrl, cancellationToken);
         return response;
+    }
+
+    public Task<LivestreamsV2Root> GetLivestreamsV2(GetLivestreamsV2Query query, CancellationToken cancellationToken = default)
+    {
+        var queryParams = new List<string> { $"limit={query.Limit}" };
+        if (query.CategoryId.HasValue)
+            queryParams.Add($"category_id={query.CategoryId.Value}");
+
+        if (!string.IsNullOrEmpty(query.Language))
+            queryParams.Add($"language_code={Uri.EscapeDataString(query.Language)}");
+
+        if (!string.IsNullOrEmpty(query.Cursor))
+            queryParams.Add($"cursor={Uri.EscapeDataString(query.Cursor)}");
+
+        var requestUrl = $"{RequestConstants.LivestreamsV2Endpoint}?{string.Join("&", queryParams)}";
+        return ExecuteRequest<LivestreamsV2Root>(requestUrl, cancellationToken);
+    }
+
+    public Task<CategoriesV2Root> SearchCategories(string name, int limit, CancellationToken cancellationToken = default)
+    {
+        var queryParams = new List<string> { $"limit={limit}" };
+        if (!string.IsNullOrWhiteSpace(name))
+            queryParams.Add($"name={Uri.EscapeDataString(name.Trim())}");
+
+        var requestUrl = $"{RequestConstants.CategoriesV2Endpoint}?{string.Join("&", queryParams)}";
+        return ExecuteRequest<CategoriesV2Root>(requestUrl, cancellationToken);
     }
 
     public async Task<ChannelsRoot> GetChannels(GetChannelsQuery query, CancellationToken cancellationToken = default)

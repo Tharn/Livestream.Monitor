@@ -102,3 +102,58 @@ public class StreamDetails
     [JsonPropertyName("viewer_count")]
     public int ViewerCount { get; set; }
 }
+
+public class Pagination
+{
+    [JsonPropertyName("next_cursor")]
+    public string NextCursor { get; set; }
+}
+
+public class LivestreamsV2Root : ResponseRoot<List<LivestreamV2>>
+{
+    public LivestreamsV2Root() => Data = [];
+
+    public Pagination Pagination { get; set; }
+}
+
+public class CategoriesV2Root : ResponseRoot<List<Category>>
+{
+    public CategoriesV2Root() => Data = [];
+
+    public Pagination Pagination { get; set; }
+}
+
+public class LivestreamV2
+{
+    public string Title { get; set; }
+
+    [JsonPropertyName("started_at")]
+    public DateTimeOffset? StartedAt { get; set; }
+
+    [JsonPropertyName("viewer_count")]
+    public int ViewerCount { get; set; }
+
+    [JsonPropertyName("language_code")]
+    public string LanguageCode { get; set; }
+
+    public string Thumbnail { get; set; }
+
+    [JsonPropertyName("broadcaster_user")]
+    public BroadcasterUser BroadcasterUser { get; set; }
+
+    public ChannelSlug Channel { get; set; }
+
+    public Category Category { get; set; }
+}
+
+public class BroadcasterUser
+{
+    public int Id { get; set; }
+
+    public string Username { get; set; }
+}
+
+public class ChannelSlug
+{
+    public string Slug { get; set; }
+}
