@@ -6,7 +6,7 @@ Tiny app with very manageable memory cost compared to other visual livestream br
 Leverages [streamlink](https://streamlink.github.io/) or [yt-dlp](https://github.com/yt-dlp/yt-dlp) to launch livestreams through your own video player (VLC, MPC-HC, etc).
 
 <img width="1615" height="792" alt="lm-2 31 12" src="https://github.com/user-attachments/assets/9eb1b086-883e-410e-9e14-3f3c4f7ddf48" />
-<img width="818" height="498" alt="composite2" src="https://github.com/user-attachments/assets/f5123b9d-6c24-497d-83f8-a9f772894130" />
+<img width="835" height="548" alt="composite3" src="https://github.com/user-attachments/assets/60838205-cee2-41ee-9c07-b1eae166dc1d" />
 
 The UI layout was influenced by [Skadi](https://github.com/s1mpl3x/skadi) which is a Java GUI for livestreamer/streamlink.
 
