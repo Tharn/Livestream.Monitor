@@ -40,7 +40,7 @@ namespace Livestream.Monitor.Model.ApiClients
         private readonly ISettingsHandler settingsHandler = settingsHandler ?? throw new ArgumentNullException(nameof(settingsHandler));
         private readonly ThumbnailVersions thumbnailVersions = thumbnailVersions ?? new ThumbnailVersions();
         private readonly HashSet<ChannelIdentifier> monitoredChannels = [];
-        private readonly Dictionary<string, string> gameNameToIdMap = new();
+        private readonly Dictionary<string, string> gameNameToIdMap = new(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, User> streamDisplayNameToUserMap = new();
         private readonly ConcurrentDictionary<TopStreamQuery, (long RequestId, string Cursor)> topStreamsPaginationKeyMap = new();
         private readonly ConcurrentDictionary<VodQuery, (long RequestId, string Cursor)> vodsPaginationKeyMap = new();
@@ -354,7 +354,10 @@ namespace Livestream.Monitor.Model.ApiClients
             if (!string.IsNullOrWhiteSpace(topStreamQuery.GameName))
             {
                 var gameId = await GetGameIdByName(topStreamQuery.GameName);
-                if (gameId != null) query.GameIds.Add(gameId);
+                // Without the ID the request would list every game.
+                if (gameId == null) return new TopStreamsResponse();
+
+                query.GameIds.Add(gameId);
             }
             if (!string.IsNullOrWhiteSpace(topStreamQuery.Language)) query.Languages.Add(topStreamQuery.Language);
 
@@ -396,11 +399,7 @@ namespace Livestream.Monitor.Model.ApiClients
             if (string.IsNullOrEmpty(filterGameName))
             {
                 var topGames = await twitchTvHelixClient.GetTopGames();
-                foreach (var topGame in topGames)
-                {
-                    var gameId = topGame.Id;
-                    gameNameToIdMap[topGame.Id] = gameId;
-                }
+                foreach (var topGame in topGames) gameNameToIdMap[topGame.Name] = topGame.Id;
 
                 return topGames.Select(x => new KnownGame()
                 {

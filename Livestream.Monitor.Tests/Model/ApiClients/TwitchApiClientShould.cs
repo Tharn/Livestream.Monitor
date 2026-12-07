@@ -147,6 +147,32 @@ public sealed class TwitchApiClientShould
     }
 
     [Fact]
+    public async Task ListNoTopStreamsForAnUnknownGame()
+    {
+        client.GetGames(Arg.Any<GetGamesQuery>(), Arg.Any<CancellationToken>()).Returns(new List<Game>());
+
+        var response = await sut.GetTopStreams(new TopStreamQuery { GameName = "No such game", Take = 1 });
+
+        Assert.Empty(response.LivestreamModels);
+        Assert.False(response.HasNextPage);
+        await client.DidNotReceive().GetStreams(Arg.Any<GetStreamsQuery>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task FindASuggestedTopGameByNameInAnyCaseWithoutAnotherLookup()
+    {
+        var topGames = new List<TwitchCategory> { new() { Id = "509658", Name = "Just Chatting" } };
+        client.GetTopGames(Arg.Any<CancellationToken>()).Returns(topGames);
+        client.GetStreams(Arg.Any<GetStreamsQuery>(), Arg.Any<CancellationToken>()).Returns(CreateLiveResponse());
+
+        await sut.GetKnownGameNames(null);
+        await sut.GetTopStreams(new TopStreamQuery { GameName = "just chatting", Take = 1 });
+
+        await client.Received(1).GetStreams(Arg.Is<GetStreamsQuery>(query => query.GameIds.Contains("509658")), Arg.Any<CancellationToken>());
+        await client.DidNotReceive().GetGames(Arg.Any<GetGamesQuery>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
     public async Task UseTheNewestTopStreamsCursorWhenTheSamePageLoadsOutOfOrder()
     {
         const string CurrentCursor = "current";
