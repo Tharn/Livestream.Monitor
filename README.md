@@ -38,6 +38,7 @@ This branch backports the app to .NET Framework 4.8. It is based on the last ups
 - Notifications brought in-line more visually with the app.
 - Kick platform fixed: Game filter, Language filter and Pages.
 - Youtube platform fixed: Now works without API key too. To avoid IP blocks, it polls channels every 10 minutes, and videos via RSS.
+- Backported game lookup fixes from LM 3.4.0.
 
 ## 2.30 Features
 - Windows snapping and tiling work: maximize button, title bar double-click, edge drag, `Win` + arrows.
