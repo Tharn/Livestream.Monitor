@@ -1,0 +1,33 @@
+<UserControl x:Class="Livestream.Monitor.WPF.Core.UI.StreamPreview"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="clr-namespace:Livestream.Monitor.WPF.Core.UI">
+    <!-- The hover preview of a live stream. Its size is fixed, so it has one with or without a picture. -->
+    <Border BorderThickness="2" BorderBrush="{DynamicResource MahApps.Brushes.AccentBase}"
+            Background="{DynamicResource MahApps.Brushes.ThemeBackground}">
+        <Grid Width="640" Height="360" ClipToBounds="True">
+            <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center"
+                       Foreground="{DynamicResource MahApps.Brushes.ThemeForeground}">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                        <Setter Property="Text" Value="Preview unavailable" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding ElementName=Picture, Path=(ui:ThumbnailImage.Status)}"
+                                         Value="{x:Static ui:ThumbnailStatus.Loading}">
+                                <Setter Property="Text" Value="Loading preview" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding ElementName=Picture, Path=(ui:ThumbnailImage.Status)}"
+                                         Value="{x:Static ui:ThumbnailStatus.Loaded}">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+            <!-- One preview serves every row, so a picture must not stay when the row changes. -->
+            <Image x:Name="Picture" ui:ThumbnailImage.ClearOnChange="True"
+                   ui:ThumbnailImage.Url="{Binding ThumbnailUrls.Large}" Stretch="UniformToFill"
+                   HorizontalAlignment="Center" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality" />
+        </Grid>
+    </Border>
+</UserControl>

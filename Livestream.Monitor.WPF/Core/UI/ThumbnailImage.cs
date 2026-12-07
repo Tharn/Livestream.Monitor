@@ -10,11 +10,20 @@ using Livestream.Monitor.Model;
 
 namespace Livestream.Monitor.WPF.Core.UI;
 
+/// <summary>What <see cref="ThumbnailImage"/> has to show in an image.</summary>
+public enum ThumbnailStatus
+{
+    Unavailable,
+    Loading,
+    Loaded,
+}
+
 /// <summary>
 /// Shows a preview picture in an <see cref="Image"/> decoded at the size it is displayed at, instead of at its full
 /// size. The compressed picture comes from <see cref="ThumbnailCache.Shared"/>; only the visible tile holds decoded
 /// pixels. After the tile is resized, the picture is decoded again once resizing has stopped. When the address changes,
 /// the current picture stays until the new one is decoded, so the tile switches pictures without showing its background.
+/// An image reused for different streams sets ClearOnChange instead, so it never shows another stream's picture.
 /// </summary>
 /// <remarks>
 /// The image's parent decides the size, because an image without a picture has no size of its own. The image should
@@ -27,12 +36,30 @@ public static class ThumbnailImage
     public static readonly DependencyProperty UrlProperty = DependencyProperty.RegisterAttached(
         "Url", typeof(string), typeof(ThumbnailImage), new PropertyMetadata(null, OnUrlChanged));
 
+    /// <summary>
+    /// Drops the picture as soon as the address changes, and does not make the new address wait for the old one's
+    /// download. Set it before the address.
+    /// </summary>
+    public static readonly DependencyProperty ClearOnChangeProperty = DependencyProperty.RegisterAttached(
+        "ClearOnChange", typeof(bool), typeof(ThumbnailImage), new PropertyMetadata(false));
+
+    public static readonly DependencyProperty StatusProperty = DependencyProperty.RegisterAttached(
+        "Status", typeof(ThumbnailStatus), typeof(ThumbnailImage), new PropertyMetadata(ThumbnailStatus.Unavailable));
+
     private static readonly DependencyProperty LoaderProperty = DependencyProperty.RegisterAttached(
         "Loader", typeof(Loader), typeof(ThumbnailImage));
 
     public static string GetUrl(Image image) => (string)image.GetValue(UrlProperty);
 
     public static void SetUrl(Image image, string value) => image.SetValue(UrlProperty, value);
+
+    public static bool GetClearOnChange(Image image) => (bool)image.GetValue(ClearOnChangeProperty);
+
+    public static void SetClearOnChange(Image image, bool value) => image.SetValue(ClearOnChangeProperty, value);
+
+    public static ThumbnailStatus GetStatus(Image image) => (ThumbnailStatus)image.GetValue(StatusProperty);
+
+    public static void SetStatus(Image image, ThumbnailStatus value) => image.SetValue(StatusProperty, value);
 
     /// <summary>
     /// The smallest whole-pixel size with the picture's aspect ratio that covers the target. The part that sticks out
@@ -66,7 +93,8 @@ public static class ThumbnailImage
 
     /// <summary>
     /// Keeps one tile's picture in line with what the tile wants. Events only record that something changed and queue
-    /// one update pass; the pass is the only place that starts work, and at most one load runs per tile.
+    /// one update pass; the pass is the only place that starts work, and at most one load runs per tile (with
+    /// ClearOnChange, one per address).
     /// </summary>
     private sealed class Loader
     {
@@ -95,6 +123,15 @@ public static class ThumbnailImage
 
         public void UrlChanged()
         {
+            if (GetClearOnChange(image))
+            {
+                // Cleared here, not in the pass, which runs only after the image has been drawn.
+                image.Source = null;
+                shown = null;
+                failed = null;
+                SetStatus(image, string.IsNullOrWhiteSpace(GetUrl(image)) ? ThumbnailStatus.Unavailable : ThumbnailStatus.Loading);
+            }
+
             RequestPass();
         }
 
@@ -149,6 +186,7 @@ public static class ThumbnailImage
             {
                 image.Source = null;
                 shown = null;
+                SetStatus(image, ThumbnailStatus.Unavailable);
                 return;
             }
 
@@ -156,7 +194,7 @@ public static class ThumbnailImage
             if (wanted == null || wanted == shown || wanted == failed) return;
 
             // One load at a time. When it ends, it queues another pass, which handles whatever is wanted by then.
-            if (loading != null) return;
+            if (loading != null && (!GetClearOnChange(image) || loading.Value.Url == wanted.Value.Url)) return;
 
             // Only the size changed: keep the scaled picture until the size has been stable for a moment.
             if (shown?.Url == wanted.Value.Url && image.Source != null)
@@ -177,6 +215,7 @@ public static class ThumbnailImage
         private async Task LoadAsync((string Url, int Width, int Height) key)
         {
             loading = key;
+            if (image.Source == null) SetStatus(image, ThumbnailStatus.Loading);
             try
             {
                 var bytes = await ThumbnailCache.Shared.GetAsync(key.Url);
@@ -187,6 +226,7 @@ public static class ThumbnailImage
 
                 image.Source = bitmap;
                 shown = key;
+                SetStatus(image, ThumbnailStatus.Loaded);
             }
             catch (Exception)
             {
@@ -198,10 +238,12 @@ public static class ThumbnailImage
                     image.Source = null;
                     shown = null;
                 }
+
+                if (image.Source == null && Wanted() == key) SetStatus(image, ThumbnailStatus.Unavailable);
             }
             finally
             {
-                loading = null;
+                if (loading == key) loading = null;
                 RequestPass();
             }
         }

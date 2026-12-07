@@ -63,9 +63,7 @@
                             <Setter Property="ToolTipService.InitialShowDelay" Value="100" />
                             <Setter Property="ToolTip">
                                 <Setter.Value>
-                                    <Border BorderThickness="2" BorderBrush="{DynamicResource MahApps.Brushes.AccentBase}">
-                                        <Image Margin="0" Source="{Binding ThumbnailUrls.Large, IsAsync=True}" MaxHeight="360" MaxWidth="640" />
-                                    </Border>
+                                    <ui:StreamPreview />
                                 </Setter.Value>
                             </Setter>
                             <Style.Triggers>
