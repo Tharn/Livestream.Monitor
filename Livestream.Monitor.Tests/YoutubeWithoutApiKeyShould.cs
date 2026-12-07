@@ -100,6 +100,9 @@ public sealed class YoutubeWithoutApiKeyShould
         var result = Assert.Single(await sut.QueryChannels(CancellationToken.None));
 
         Assert.False(sut.HasQuickQuerySupport);
+        Assert.Null(result.FailedQueryException);
+        // The page gave no channel name.
+        Assert.Equal("@channel", result.LivestreamModel.DisplayName);
         Assert.True(result.LivestreamModel.Live);
         Assert.Equal("abc123", result.LivestreamModel.Id);
         Assert.Equal(5, result.LivestreamModel.Viewers);

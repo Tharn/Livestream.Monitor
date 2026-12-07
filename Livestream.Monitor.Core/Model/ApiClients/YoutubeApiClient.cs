@@ -377,7 +377,10 @@ namespace Livestream.Monitor.Model.ApiClients
                 LivestreamModel = new LivestreamModel(livestream.VideoId, channelIdentifier)
                 {
                     Live = true,
-                    DisplayName = livestream.ChannelTitle,
+                    // A model rejects an empty name.
+                    DisplayName = string.IsNullOrWhiteSpace(livestream.ChannelTitle)
+                        ? channelIdentifier.DisplayName ?? channelIdentifier.ChannelId
+                        : livestream.ChannelTitle,
                     Description = livestream.Title?.Trim(),
                     Viewers = livestream.Viewers,
                     StartTime = livestream.StartTime,
