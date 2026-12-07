@@ -14,7 +14,15 @@ using Livestream.Monitor.Model.Monitoring;
 
 namespace Livestream.Monitor.Model.ApiClients
 {
-    public class YoutubeApiClient(IYoutubeReadonlyClient youtubeClient, ICacheHandler cacheHandler) : IApiClient
+    /// <remarks>
+    /// Uses the Data API with the user's key. When <paramref name="usesWebPages"/> returns true, which it does without a key,
+    /// YouTube's public pages and feeds are read instead.
+    /// </remarks>
+    public class YoutubeApiClient(
+        IYoutubeReadonlyClient youtubeClient,
+        ICacheHandler cacheHandler,
+        IYoutubeWebClient webClient = null,
+        Func<bool> usesWebPages = null) : IApiClient
     {
         public const string API_NAME = "youtube";
 
@@ -22,12 +30,17 @@ namespace Livestream.Monitor.Model.ApiClients
         private const int QuickCheckCandidates = 5;
         // Older entries may still be live, but scanning more than one page can exceed the refresh timeout.
         private const int CompleteCheckCandidates = 50;
+        // Channel pages are large, and many requests at once may get the visitor blocked.
+        private const int MaxConcurrentPageChecks = 4;
 
         private readonly IYoutubeReadonlyClient youtubeClient = youtubeClient ?? throw new ArgumentNullException(nameof(youtubeClient));
         private readonly ICacheHandler cacheHandler = cacheHandler ?? throw new ArgumentNullException(nameof(cacheHandler));
         private readonly HashSet<ChannelIdentifier> monitoredChannels = new();
         private readonly Dictionary<VodQuery, string> vodsPageTokenMap = new();
         private readonly Dictionary<string, KnownVideosLookup> knownVideosLookups = new();
+        private readonly SemaphoreSlim pageChecks = new(MaxConcurrentPageChecks);
+
+        private bool UsesWebPages => webClient != null && usesWebPages?.Invoke() == true;
 
         public string ApiName => API_NAME;
 
@@ -48,7 +61,8 @@ namespace Livestream.Monitor.Model.ApiClients
         public bool IsAuthorized => true;
         public bool CanAuthorizeWithoutUserInput => true;
 
-        public bool HasQuickQuerySupport => true;
+        // A page check has no quicker form, and a second one would only download every page twice.
+        public bool HasQuickQuerySupport => !UsesWebPages;
 
         public List<string> VodTypes { get; } = new();
 
@@ -56,6 +70,8 @@ namespace Livestream.Monitor.Model.ApiClients
 
         public async Task<string> FindChannelIconUrl(ChannelIdentifier channel, CancellationToken cancellationToken)
         {
+            if (UsesWebPages) return await webClient.GetChannelIconUrl(channel.ChannelId, cancellationToken);
+
             var channels = await youtubeClient.GetChannelDetailsFromIds([channel.ChannelId], cancellationToken);
             return channels?.Items?.FirstOrDefault()?.Snippet?.Thumbnails?.Default?.Url;
         }
@@ -84,9 +100,11 @@ namespace Livestream.Monitor.Model.ApiClients
 
         public async Task<List<LivestreamQueryResult>> AddChannel(ChannelIdentifier newChannel)
         {
-            var channelId = await GetChannelIdByHandle(newChannel.ChannelId);
+            var channelId = UsesWebPages
+                ? await webClient.GetChannelId(newChannel.ChannelId)
+                : (await GetChannelIdByHandle(newChannel.ChannelId)).ChannelId;
             newChannel.DisplayName = newChannel.ChannelId.StartsWith("@") ? newChannel.ChannelId : $"@{newChannel.ChannelId}";
-            newChannel.OverrideChannelId(channelId.ChannelId);
+            newChannel.OverrideChannelId(channelId);
             monitoredChannels.Add(newChannel); // if we got this far it means it was a real channel
 
             // immediately query for livestreams
@@ -124,6 +142,8 @@ namespace Livestream.Monitor.Model.ApiClients
             ChannelsRoot channelsRoot;
             var channelIdentifier = monitoredChannels.FirstOrDefault(x =>
                 x.ChannelId == vodQuery.StreamDisplayName || x.DisplayName.IsEqualTo(vodQuery.StreamDisplayName));
+            if (UsesWebPages) return await GetFeedVods(vodQuery, channelIdentifier?.ChannelId);
+
             if (channelIdentifier != null)
             {
                 channelsRoot = await youtubeClient.GetChannelDetailsFromIds([channelIdentifier.ChannelId]);
@@ -220,6 +240,8 @@ namespace Livestream.Monitor.Model.ApiClients
             bool forgetOtherChannels,
             CancellationToken cancellationToken = default)
         {
+            if (UsesWebPages) return await CheckLivePages(identifiers, cancellationToken);
+
             var knownVideoIds = cacheHandler.Cache.YouTubeLivestreamVideoIds;
             var tasks = identifiers.Select(async channelIdentifier =>
             {
@@ -247,16 +269,7 @@ namespace Livestream.Monitor.Model.ApiClients
                     // Keep an offline placeholder when the playlist contains no active broadcasts.
                     if (livestreamModels.Count == 0)
                     {
-                        var name = channelIdentifier.DisplayName ?? channelIdentifier.ChannelId;
-                        queryResults.Add(new LivestreamQueryResult(channelIdentifier)
-                        {
-                            LivestreamModel = new LivestreamModel(name, channelIdentifier)
-                            {
-                                DisplayName = name,
-                                Description = "[Offline youtube stream]",
-                                IsChatDisabled = true,
-                            },
-                        });
+                        queryResults.Add(OfflineResult(channelIdentifier));
                         return new ChannelCheck(channelIdentifier.ChannelId, queryResults, playlistVideoIds);
                     }
 
@@ -310,6 +323,96 @@ namespace Livestream.Monitor.Model.ApiClients
 
                 return unchanged ? cache : cache with { YouTubeLivestreamVideoIds = updated };
             }
+        }
+
+        private static LivestreamQueryResult OfflineResult(ChannelIdentifier channelIdentifier)
+        {
+            var name = channelIdentifier.DisplayName ?? channelIdentifier.ChannelId;
+            return new LivestreamQueryResult(channelIdentifier)
+            {
+                LivestreamModel = new LivestreamModel(name, channelIdentifier)
+                {
+                    DisplayName = name,
+                    Description = "[Offline youtube stream]",
+                    IsChatDisabled = true,
+                },
+            };
+        }
+
+        private async Task<List<LivestreamQueryResult>> CheckLivePages(
+            IReadOnlyCollection<ChannelIdentifier> identifiers,
+            CancellationToken cancellationToken)
+        {
+            // Copy first, because channels can be added or removed while checks wait their turn.
+            var results = await Task.WhenAll(identifiers.ToList().Select(async channelIdentifier =>
+            {
+                try
+                {
+                    await pageChecks.WaitAsync(cancellationToken);
+                    try
+                    {
+                        var livestream = await webClient.GetLivestream(channelIdentifier.ChannelId, cancellationToken);
+                        return livestream == null ? OfflineResult(channelIdentifier) : LiveResult(channelIdentifier, livestream);
+                    }
+                    finally
+                    {
+                        pageChecks.Release();
+                    }
+                }
+                catch (Exception ex)
+                {
+                    return new LivestreamQueryResult(channelIdentifier)
+                    {
+                        FailedQueryException = new FailedQueryException(channelIdentifier, ex)
+                    };
+                }
+            }));
+
+            return results.ToList();
+        }
+
+        private static LivestreamQueryResult LiveResult(ChannelIdentifier channelIdentifier, YoutubeWebLivestream livestream) =>
+            new(channelIdentifier)
+            {
+                LivestreamModel = new LivestreamModel(livestream.VideoId, channelIdentifier)
+                {
+                    Live = true,
+                    DisplayName = livestream.ChannelTitle,
+                    Description = livestream.Title?.Trim(),
+                    Viewers = livestream.Viewers,
+                    StartTime = livestream.StartTime,
+                    ThumbnailUrls = new ThumbnailUrls()
+                    {
+                        Small = livestream.SmallThumbnailUrl,
+                        Medium = livestream.MediumThumbnailUrl,
+                        Large = livestream.LargeThumbnailUrl,
+                    },
+                },
+            };
+
+        // The feed has no durations and no further pages.
+        private async Task<IReadOnlyCollection<VodDetails>> GetFeedVods(VodQuery vodQuery, string channelId)
+        {
+            channelId ??= await webClient.GetChannelId(vodQuery.StreamDisplayName);
+            var videos = await webClient.GetFeedVideos(channelId);
+
+            return videos.Skip(vodQuery.Skip).Take(vodQuery.Take).Select(x =>
+            {
+                var vodDetails = new VodDetails()
+                {
+                    Url = "https://www.youtube.com/watch?v=" + x.VideoId,
+                    Views = x.Views,
+                    Description = VodDetails.NormalizeDescription(x.Description ?? ""),
+                    Title = (x.Title ?? "").Replace("\r\n", " ").Replace('\n', ' ').TrimEnd(),
+                    PreviewImage = x.ThumbnailUrl,
+                    ApiClient = this,
+                };
+
+                if (x.PublishedAt != null)
+                    vodDetails.RecordedAt = x.PublishedAt.Value;
+
+                return vodDetails;
+            }).ToList();
         }
 
         /// <param name="PlaylistVideoIds"> Null when the check failed. </param>

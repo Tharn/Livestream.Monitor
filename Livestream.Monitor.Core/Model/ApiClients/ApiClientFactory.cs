@@ -23,7 +23,9 @@ namespace Livestream.Monitor.Model.ApiClients
 
             twitchApiClient = new TwitchApiClient(new TwitchTvHelixHelixReadonlyClient(), settingsHandler);
             var cacheHandler = new CacheHandler(cachePath);
-            youtubeApiClient = new YoutubeApiClient(new YoutubeReadonlyClient(() => settingsHandler.Settings?.YouTube?.ApiKey), cacheHandler);
+            Func<string> youtubeApiKey = () => settingsHandler.Settings?.YouTube?.ApiKey;
+            youtubeApiClient = new YoutubeApiClient(new YoutubeReadonlyClient(youtubeApiKey), cacheHandler,
+                new YoutubeWebClient(), () => string.IsNullOrWhiteSpace(youtubeApiKey()));
             kickApiClient = new KickApiClient(new KickReadonlyClient(), cacheHandler);
 
             apiClients.Add(twitchApiClient);

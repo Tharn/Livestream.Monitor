@@ -2,7 +2,6 @@
 {
     public static class RequestConstants
     {
-        public const string API_KEY = "QUl6YVN5Q1V3WEN6c2JmaHJHRGZwbzFpNVJHenA0NzY4eE0wNDRJ";
         public const string GoogleApiRoot = "https://www.googleapis.com/youtube/v3/";
 
         // fileDetails are only available to the video owner so we can't use that

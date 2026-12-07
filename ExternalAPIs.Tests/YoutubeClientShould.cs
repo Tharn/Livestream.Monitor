@@ -1,4 +1,5 @@
-﻿using System.Linq;
+﻿using System;
+using System.Linq;
 using System.Net;
 using System.Threading.Tasks;
 using ExternalAPIs.Youtube;
@@ -12,7 +13,8 @@ namespace ExternalAPIs.Tests
         private const string LOFIGIRL_LIVE_VIDEO_ID = "jfKfPfyJRdk"; // needs to be manually updated to a live video id
         private const string LOFIGIRL_CHANNEL_ID = "UCSJ4gkVC6NrvII8umztf0Ow";
         private const string YOUTUBE_HANDLE = "@LofiGirl";
-        private readonly YoutubeReadonlyClient sut = new();
+        // These call the live API and need your own key.
+        private readonly YoutubeReadonlyClient sut = new(() => Environment.GetEnvironmentVariable("YOUTUBE_API_KEY"));
 
         [Fact]
         public async Task GetLivestreamDetails()

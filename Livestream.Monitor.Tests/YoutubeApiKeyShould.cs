@@ -28,14 +28,12 @@ public class YoutubeApiKeyShould
     [InlineData(null)]
     public void NotMistakeOtherErrorsForAKeyError(string message) => Assert.False(YoutubeApiKeyException.IsApiKeyError(message));
 
-    [Theory]
-    [InlineData(true, YoutubeApiKeyException.OwnKeyMessage)]
-    [InlineData(false, YoutubeApiKeyException.BuiltInKeyMessage)]
-    public void PointToTheSettingsForANewKey(bool ownKey, string expectedMessage)
+    [Fact]
+    public void PointToTheSettingsForTheKey()
     {
-        var exception = new YoutubeApiKeyException(HttpStatusCode.BadRequest, ownKey);
+        var exception = new YoutubeApiKeyException(HttpStatusCode.BadRequest);
 
-        Assert.Equal(expectedMessage, exception.Message);
+        Assert.Equal(YoutubeApiKeyException.KeyRejectedMessage, exception.Message);
         Assert.Contains("Settings > YouTube", exception.Message);
     }
 

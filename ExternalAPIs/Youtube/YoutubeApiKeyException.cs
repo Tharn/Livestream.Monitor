@@ -4,18 +4,12 @@ using System.Net;
 namespace ExternalAPIs.Youtube
 {
     /// <summary> YouTube rejected the API key, for example because it expired or was deleted. </summary>
-    public class YoutubeApiKeyException(HttpStatusCode statusCode, bool ownKey)
-        : HttpRequestWithStatusException(statusCode, ownKey ? OwnKeyMessage : BuiltInKeyMessage)
+    public class YoutubeApiKeyException(HttpStatusCode statusCode)
+        : HttpRequestWithStatusException(statusCode, KeyRejectedMessage)
     {
-        public const string OwnKeyMessage =
-            "YouTube rejected your API key: it has expired or is no longer valid. Check the key in Settings > YouTube.";
-
-        public const string BuiltInKeyMessage =
-            "The built-in YouTube API key has expired or is no longer valid. Enter your own key in Settings > YouTube; " +
-            "the README explains how to get one.";
-
-        /// <summary> True when the key in use was the one from the settings, not the built-in one. </summary>
-        public bool OwnKey { get; } = ownKey;
+        public const string KeyRejectedMessage =
+            "YouTube rejected your API key: it has expired or is no longer valid. Check the key in Settings > YouTube, " +
+            "or clear it to use YouTube without a key.";
 
         // Reasons and messages Google uses for a rejected key.
         // https://cloud.google.com/apis/docs/troubleshooting

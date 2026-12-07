@@ -2,7 +2,6 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Net;
-using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using ExternalAPIs.Youtube.Dto;
@@ -13,18 +12,12 @@ namespace ExternalAPIs.Youtube
 {
     public class YoutubeReadonlyClient : IYoutubeReadonlyClient
     {
-        private static readonly string BuiltInApiKey = Encoding.UTF8.GetString(Convert.FromBase64String(RequestConstants.API_KEY));
-
         private readonly Func<string> ownApiKey;
 
-        public YoutubeReadonlyClient() : this(null)
-        {
-        }
-
-        /// <param name="ownApiKey"> Returns the user's own API key, or null or empty to use the built-in key. Read on every request. </param>
+        /// <param name="ownApiKey"> Returns the user's API key. Read on every request. </param>
         public YoutubeReadonlyClient(Func<string> ownApiKey)
         {
-            this.ownApiKey = ownApiKey;
+            this.ownApiKey = ownApiKey ?? throw new ArgumentNullException(nameof(ownApiKey));
         }
 
         public async Task<List<string>> GetLivestreamPlaylistVideoIds(string channelId, int maxEntries, CancellationToken cancellationToken = default)
@@ -120,9 +113,9 @@ namespace ExternalAPIs.Youtube
 
         private async Task<T> ExecuteRequest<T>(string url, CancellationToken cancellationToken)
         {
-            var ownKey = ownApiKey?.Invoke()?.Trim();
-            var useOwnKey = !IsNullOrEmpty(ownKey);
-            url = $"{url}&key={Uri.EscapeDataString(useOwnKey ? ownKey : BuiltInApiKey)}";
+            var key = ownApiKey()?.Trim();
+            if (IsNullOrEmpty(key)) throw new InvalidOperationException("No YouTube API key is set.");
+            url = $"{url}&key={Uri.EscapeDataString(key)}";
 
             try
             {
@@ -130,7 +123,7 @@ namespace ExternalAPIs.Youtube
             }
             catch (HttpRequestWithStatusException e) when (YoutubeApiKeyException.IsApiKeyError(e.Message))
             {
-                throw new YoutubeApiKeyException(e.StatusCode, useOwnKey);
+                throw new YoutubeApiKeyException(e.StatusCode);
             }
         }
     }

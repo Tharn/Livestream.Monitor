@@ -136,7 +136,7 @@ public class KickSettings : ApiPlatformSettings
 
 public class YouTubeSettings : ApiPlatformSettings
 {
-    /// <summary> The user's own YouTube Data API key. Empty uses the key built into the program. </summary>
+    /// <summary> The user's own YouTube Data API key. Empty reads YouTube's public pages instead. </summary>
     public string ApiKey
     {
         get;
