@@ -204,7 +204,7 @@
                         <TextBlock Text="API key (optional)" />
                         <TextBox Text="{Binding YouTube.ApiKey, UpdateSourceTrigger=PropertyChanged}"
                                  AutomationProperties.Name="YouTube API key"
-                                 ToolTip="Optional YouTube Data API v3 key from the Google Cloud Console. Without a key the app reads YouTube&apos;s public pages, which finds one live stream per channel." />
+                                 ToolTip="Optional YouTube Data API v3 key from the Google Cloud Console. Without a key the app reads YouTube&apos;s public pages, every 10 minutes and finds one live stream per channel." />
                         <ContentControl Content="{Binding YouTube.StreamCommand}" ContentTemplate="{StaticResource CommandSettingsTemplate}" />
                         <ContentControl Content="{Binding YouTube.VodCommand}" ContentTemplate="{StaticResource CommandSettingsTemplate}" />
                         <ContentControl Content="{Binding YouTube.ChatCommand}" ContentTemplate="{StaticResource CommandSettingsTemplate}" />

@@ -108,4 +108,40 @@ public sealed class YoutubeWithoutApiKeyShould
         Assert.Equal(5, result.LivestreamModel.Viewers);
         Assert.Empty(apiClient.ReceivedCalls());
     }
+
+    [Fact]
+    public async Task ReadAChannelsPageOnlyEveryTenMinutes()
+    {
+        var webClient = Substitute.For<IYoutubeWebClient>();
+        webClient.GetLivestream(ChannelId, Arg.Any<CancellationToken>())
+            .Returns(new YoutubeWebLivestream { VideoId = "abc123" });
+        var clock = new ManualClock();
+        var cachePath = Path.Combine(Path.GetTempPath(), $"Livestream.Monitor.Cache-{Guid.NewGuid():N}.bin");
+        var sut = new YoutubeApiClient(
+            Substitute.For<IYoutubeReadonlyClient>(), new CacheHandler(cachePath), webClient, () => true, clock);
+        sut.AddChannelWithoutQuerying(new ChannelIdentifier(sut, ChannelId));
+
+        await sut.QueryChannels(CancellationToken.None);
+        clock.Advance(TimeSpan.FromMinutes(9));
+        var repeated = Assert.Single(await sut.QueryChannels(CancellationToken.None));
+
+        Assert.True(repeated.LivestreamModel.Live);
+        await webClient.Received(1).GetLivestream(ChannelId, Arg.Any<CancellationToken>());
+
+        clock.Advance(TimeSpan.FromMinutes(1));
+        await sut.QueryChannels(CancellationToken.None);
+
+        await webClient.Received(2).GetLivestream(ChannelId, Arg.Any<CancellationToken>());
+    }
+
+    private sealed class ManualClock : TimeProvider
+    {
+        private long ticks;
+
+        public override long TimestampFrequency => TimeSpan.TicksPerSecond;
+
+        public override long GetTimestamp() => ticks;
+
+        public void Advance(TimeSpan time) => ticks += time.Ticks;
+    }
 }

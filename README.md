@@ -129,6 +129,7 @@ Use the handle.
 
 No. Without a key the app reads each channel's public `/live` page and, for the VOD list, its RSS feed. Compared with using a key:
 
+- Channels are checked every 10 minutes instead of every minute, so going live or offline can take that long to show. The Refresh button does not check sooner; restarting the app does.
 - A channel running several streams at once shows only one of them.
 - The VOD list holds only the latest 15 or so videos, without their lengths. The feed is sometimes unavailable.
 - A change to YouTube's pages can stop this from working until the app is updated.

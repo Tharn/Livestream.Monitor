@@ -1,7 +1,11 @@
 ﻿using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Net;
+using System.Net.Http;
+using System.Runtime.ExceptionServices;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Xml;
@@ -22,7 +26,8 @@ namespace Livestream.Monitor.Model.ApiClients
         IYoutubeReadonlyClient youtubeClient,
         ICacheHandler cacheHandler,
         IYoutubeWebClient webClient = null,
-        Func<bool> usesWebPages = null) : IApiClient
+        Func<bool> usesWebPages = null,
+        TimeProvider timeProvider = null) : IApiClient
     {
         public const string API_NAME = "youtube";
 
@@ -32,6 +37,8 @@ namespace Livestream.Monitor.Model.ApiClients
         private const int CompleteCheckCandidates = 50;
         // Channel pages are large, and many requests at once may get the visitor blocked.
         private const int MaxConcurrentPageChecks = 4;
+        // The app refreshes more often than pages can safely be read, so refreshes in between repeat the last answer.
+        private static readonly TimeSpan PageCheckInterval = TimeSpan.FromMinutes(10);
 
         private readonly IYoutubeReadonlyClient youtubeClient = youtubeClient ?? throw new ArgumentNullException(nameof(youtubeClient));
         private readonly ICacheHandler cacheHandler = cacheHandler ?? throw new ArgumentNullException(nameof(cacheHandler));
@@ -39,6 +46,8 @@ namespace Livestream.Monitor.Model.ApiClients
         private readonly Dictionary<VodQuery, string> vodsPageTokenMap = new();
         private readonly Dictionary<string, KnownVideosLookup> knownVideosLookups = new();
         private readonly SemaphoreSlim pageChecks = new(MaxConcurrentPageChecks);
+        private readonly ConcurrentDictionary<string, PageCheck> lastPageChecks = new();
+        private readonly TimeProvider timeProvider = timeProvider ?? TimeProvider.System;
 
         private bool UsesWebPages => webClient != null && usesWebPages?.Invoke() == true;
 
@@ -120,6 +129,7 @@ namespace Livestream.Monitor.Model.ApiClients
         public Task RemoveChannel(ChannelIdentifier channelIdentifier)
         {
             monitoredChannels.Remove(channelIdentifier);
+            lastPageChecks.TryRemove(channelIdentifier.ChannelId, out _);
             return Task.CompletedTask;
         }
 
@@ -348,16 +358,10 @@ namespace Livestream.Monitor.Model.ApiClients
             {
                 try
                 {
-                    await pageChecks.WaitAsync(cancellationToken);
-                    try
-                    {
-                        var livestream = await webClient.GetLivestream(channelIdentifier.ChannelId, cancellationToken);
-                        return livestream == null ? OfflineResult(channelIdentifier) : LiveResult(channelIdentifier, livestream);
-                    }
-                    finally
-                    {
-                        pageChecks.Release();
-                    }
+                    var check = await CheckLivePage(channelIdentifier.ChannelId, cancellationToken);
+                    check.Failure?.Throw();
+                    // A new model each time, because the caller keeps and changes the ones it is given.
+                    return check.Livestream == null ? OfflineResult(channelIdentifier) : LiveResult(channelIdentifier, check.Livestream);
                 }
                 catch (Exception ex)
                 {
@@ -370,6 +374,38 @@ namespace Livestream.Monitor.Model.ApiClients
 
             return results.ToList();
         }
+
+        private async Task<PageCheck> CheckLivePage(string channelId, CancellationToken cancellationToken)
+        {
+            if (lastPageChecks.TryGetValue(channelId, out var last) &&
+                timeProvider.GetElapsedTime(last.StartedAt) < PageCheckInterval)
+                return last;
+
+            await pageChecks.WaitAsync(cancellationToken);
+            try
+            {
+                var startedAt = timeProvider.GetTimestamp();
+                PageCheck check;
+                try
+                {
+                    check = new PageCheck(startedAt, await webClient.GetLivestream(channelId, cancellationToken), null);
+                }
+                // YouTube's refusals wait for the next interval too. Timeouts and lost connections are retried at the next refresh.
+                catch (HttpRequestException ex) when (ex.InnerException is not (WebException or IOException))
+                {
+                    check = new PageCheck(startedAt, null, ExceptionDispatchInfo.Capture(ex));
+                }
+
+                lastPageChecks[channelId] = check;
+                return check;
+            }
+            finally
+            {
+                pageChecks.Release();
+            }
+        }
+
+        private sealed record PageCheck(long StartedAt, YoutubeWebLivestream Livestream, ExceptionDispatchInfo Failure);
 
         private static LivestreamQueryResult LiveResult(ChannelIdentifier channelIdentifier, YoutubeWebLivestream livestream) =>
             new(channelIdentifier)
