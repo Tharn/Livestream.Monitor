@@ -70,6 +70,35 @@ public class MainWindowPlacementShould
             (restored.Right - restored.Left, restored.Bottom - restored.Top));
     });
 
+    // The reported file, with a smaller X so that it also fits the display of a build agent.
+    [Fact]
+    public Task MoveAWindowSavedAboveTheScreenBackOntoIt() => WithWindow(Saved with { Y = -24, Maximized = true }, (handle, path) =>
+    {
+        var placement = Place(handle, path);
+
+        Assert.Null(placement.LoadProblem);
+        Assert.True(placement.RestoreMaximized);
+        Assert.True(GetWindowRect(handle, out var restored));
+        Assert.Equal((Saved.X, (int)SystemParameters.WorkArea.Top), (restored.Left, restored.Top));
+    });
+
+    [Theory]
+    [InlineData("""{"X":1000000,"Y":1000000,"Width":640,"Height":400}""")]
+    [InlineData("""{"X":100,""")]
+    [InlineData("")]
+    public Task ReportAndReplaceAnUnusableFile(string contents) => WithWindow(saved: null, (handle, path) =>
+    {
+        File.WriteAllText(path, contents);
+
+        var placement = Place(handle, path);
+        Assert.NotNull(placement.LoadProblem);
+        placement.Save();
+
+        Assert.True(WindowLocationFile.TryLoad(path, out var replaced));
+        Assert.NotNull(replaced);
+        Assert.NotEqual(1000000, replaced.Value.X);
+    });
+
     private static MainWindowPlacement Place(IntPtr handle, string path) => new(
         window: handle,
         path: path,

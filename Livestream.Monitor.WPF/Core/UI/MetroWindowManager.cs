@@ -1,4 +1,5 @@
 ﻿using System;
+using System.IO;
 using System.Windows;
 using System.Windows.Interop;
 using Caliburn.Micro;
@@ -70,6 +71,7 @@ namespace Livestream.Monitor.WPF.Core.UI
                 window.SourceInitialized += (_, _) =>
                 {
                     var placement = CreateMainWindowPlacement(window);
+                    if (placement.LoadProblem is { } problem) LogPlacementProblem(problem);
                     window.LocationChanged += (_, _) => placement.Capture();
                     window.SizeChanged += (_, _) => placement.Capture();
                     window.StateChanged += (_, _) => placement.Capture();
@@ -80,6 +82,20 @@ namespace Livestream.Monitor.WPF.Core.UI
             }
 
             return window;
+        }
+
+        private static void LogPlacementProblem(string problem)
+        {
+            try
+            {
+                Directory.CreateDirectory("logs");
+                var path = Path.Combine("logs", $"{DateTime.Now:yyyy-MM-dd}_error.log");
+                File.AppendAllText(path, $"{DateTime.Now:HH:mm:ss.ffff}| {problem}{Environment.NewLine}");
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                // Logging is optional and must not stop the window from opening.
+            }
         }
 
         private static MainWindowPlacement CreateMainWindowPlacement(MetroWindow window)

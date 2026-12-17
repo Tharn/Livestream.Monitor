@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Runtime.InteropServices;
 
 namespace Livestream.Monitor.Core.UI;
@@ -18,7 +19,6 @@ internal sealed class MainWindowPlacement
     private readonly nint window;
     private readonly string path;
     private readonly WindowLocation? savedLocation;
-    private readonly bool usedFallback;
     private WindowLocation? location;
 
     public MainWindowPlacement(
@@ -31,15 +31,24 @@ internal sealed class MainWindowPlacement
     {
         this.window = window;
         this.path = path;
-        usedFallback = !WindowLocationFile.TryLoad(path, out savedLocation);
-        if (!usedFallback && savedLocation is { } saved)
-            usedFallback = !TryRestore(saved, titleHeight, topTitleInset, leftTitleInset, rightTitleInset);
+        if (!WindowLocationFile.TryLoad(path, out savedLocation))
+            LoadProblem = $"Could not open {path}.";
+        else if (savedLocation is { } saved)
+        {
+            if (!TryRestore(saved, titleHeight, topTitleInset, leftTitleInset, rightTitleInset))
+                LoadProblem = $"Could not restore the window position {saved} from {path}.";
+        }
+        else if (File.Exists(path))
+            LoadProblem = $"Could not read a window position from {path}.";
 
         Capture();
     }
 
+    /// <summary>Why the saved position was not used, or null. The position is replaced when the window closes.</summary>
+    public string LoadProblem { get; }
+
     /// <summary>Whether the window was maximized when saved. The caller maximizes it once the bounds are restored.</summary>
-    public bool RestoreMaximized => !usedFallback && savedLocation is { Maximized: true };
+    public bool RestoreMaximized => savedLocation is { Maximized: true };
 
     public void Capture()
     {
@@ -62,7 +71,7 @@ internal sealed class MainWindowPlacement
 
     public void Save()
     {
-        if (!usedFallback && location is { } current && current != savedLocation) WindowLocationFile.Save(path, current);
+        if (location is { } current && current != savedLocation) WindowLocationFile.Save(path, current);
     }
 
     private bool TryRestore(
@@ -118,7 +127,21 @@ internal sealed class MainWindowPlacement
 
             if (FindSavedMonitor(current, MonitorDefaultToNull) == 0) return false;
 
-            return TryMoveToPosition(saved.X, saved.Y, out var placed) && HasReachableTitle(placed);
+            if (!TryMoveToPosition(saved.X, saved.Y, out var placed)) return false;
+
+            return HasReachableTitle(placed) || TryMoveIntoWorkArea(placed);
+        }
+
+        // Dragging a window to the top of the screen to maximize it saves a position with the title bar above the screen.
+        bool TryMoveIntoWorkArea(Rect placed)
+        {
+            var info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
+            if (!GetMonitorInfo(MonitorFromRect(in placed, MonitorDefaultToNearest), ref info)) return false;
+
+            var work = info.WorkArea;
+            int x = Math.Max(work.Left, Math.Min(placed.Left, work.Right - (placed.Right - placed.Left)));
+            int y = Math.Max(work.Top, Math.Min(placed.Top, work.Bottom - (placed.Bottom - placed.Top)));
+            return TryMoveToPosition(x, y, out var moved) && HasReachableTitle(moved);
         }
 
         nint FindSavedMonitor(Rect size, uint flags)
